@@ -1,0 +1,12 @@
+# Persönliche Zugangsdaten: nie ins Repository
+config.php
+
+# Betriebssystem und Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Protokolle und Sicherungen
+*.log
+*.bak
