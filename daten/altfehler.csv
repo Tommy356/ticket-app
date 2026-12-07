@@ -1,0 +1,41 @@
+projekt;melder;titel;beschreibung;schweregrad;gemeldet_am
+Kundenportal;Lena Brandt;Login schlägt nach Passwortwechsel fehl;Nach dem Ändern des Passworts muss man sich dreimal anmelden, bevor es klappt.;hoch;14.02.2024
+Kundenportal;Tobias Weiss;Rechnungsdatum steht im falschen Format;Auf der Rechnung steht 2024-03-05 statt 05.03.2024.;niedrig;05.03.2024
+Termin-App;Sofia Klein;Termin wird um eine Stunde verschoben;Nach der Umstellung auf Sommerzeit liegt der Termin eine Stunde zu früh.;hoch;01.04.2024
+Kundenportal;Lena Brandt;"Export bricht ab; Datei bleibt leer";Der Export der Kundenliste erzeugt eine leere Datei, wenn mehr als 100 Kunden gewählt sind.;mittel;17.04.2024
+Termin-App;Jonas Maier;Erinnerungsmail enthält falschen Namen;In der Mail steht der Name der Vorgängerin des Kunden.;mittel;23.05.2024
+Kundenportal;Elif Demir;Suche ignoriert Umlaute;Die Suche nach „Müller“ findet nur „Mueller“, aber nicht „Müller“.;mittel;11.06.2024
+Termin-App;Tobias Weiss;Kalender zeigt Wochenende doppelt;In der Wochenansicht erscheinen Samstag und Sonntag zweimal nebeneinander.;niedrig;02.07.2024
+Kundenportal;Sofia Klein;Profilbild lässt sich nicht löschen;Der Löschen-Knopf reagiert nicht.;;19.07.2024
+Termin-App;Lena Brandt;Absage bestätigt, Termin bleibt sichtbar;Nach der Absage steht der Termin weiter in der Liste, bis man neu lädt.;mittel;08.08.2024
+Kundenportal;Jonas Maier;Passwort-Mail landet im Spam-Ordner;Bei mehreren Kunden kommt die Mail „Passwort vergessen“ nur im Spam-Ordner an.;hoch;27.08.2024
+Termin-App;Elif Demir;Push-Meldung kommt doppelt;Jede Meldung zu einer Terminänderung erscheint zweimal.;niedrig;13.09.2024
+Kundenportal;Tobias Weiss;Zahlungsart „Lastschrift“ fehlt;Im Auswahlfeld erscheint nur Kreditkarte und Rechnung.;mittel;30.09.2024
+Termin-App;Sofia Klein;App stürzt beim Teilen eines Termins ab;Nach dem Antippen von „Teilen“ schließt sich die App.;kritisch;21.10.2024
+Kundenportal;Lena Brandt;Hilfe-Link führt zur Startseite;Der Link „Hilfe“ im Fußbereich öffnet die Startseite statt der Hilfe.;niedrig;04.11.2024
+Termin-App;Jonas Maier;Terminserie endet nach neun Terminen;Bei zehn gewünschten Terminen werden nur neun angelegt.;hoch;26.11.2024
+Kundenportal;Elif Demir;Adresse mit „ß“ wird als „ss“ gespeichert;Die Straße „Großer Weg“ erscheint als „Grosser Weg“.;mittel;10.12.2024
+Termin-App;Tobias Weiss;Dunkler Text auf dunklem Grund;Im Nachtmodus ist die Terminliste kaum lesbar.;mittel;15.01.2025
+Kundenportal;Sofia Klein;Newsletter-Abmeldung ohne Wirkung;Trotz Abmeldung kommt der Newsletter weiter.;hoch;03.02.2025
+Termin-App;Lena Brandt;Wochenansicht lädt sehr langsam;Bei mehr als 50 Terminen dauert das Laden etwa zehn Sekunden.;mittel;24.02.2025
+Kundenportal;Jonas Maier;Dokumenten-Upload ohne Fehlermeldung;Bei zu großen Dateien passiert nach dem Klick nichts.;mittel;12.03.2025
+Termin-App;Elif Demir;Teilnehmerliste zeigt Abmeldungen weiter an;Wer sich abgemeldet hat, steht weiter in der Liste.;;01.04.2025
+Kundenportal;Tobias Weiss;Startseite zeigt falschen Namen;Nach dem Wechsel des Kontos steht noch der alte Name oben rechts.;niedrig;22.04.2025
+Termin-App;Sofia Klein;Widget zeigt nicht den nächsten Termin;Das Widget auf dem Startbildschirm zeigt einen Termin von gestern.;mittel;14.05.2025
+Kundenportal;Lena Brandt;Rechnungsübersicht: Summe stimmt nicht;Die Summe unten links weicht um den Betrag der Versandkosten ab.;hoch;02.06.2025
+Termin-App;Jonas Maier;Termin lässt sich nicht in die Vergangenheit legen;Für die Nacherfassung wäre das nötig, es erscheint aber „Ungültiges Datum“.;niedrig;25.06.2025
+Kundenportal;Elif Demir;Zahlungsfrist wird falsch berechnet;Zahlungsziel „14 Tage“ ergibt ein Datum nach 15 Tagen.;hoch;09.07.2025
+Termin-App;Tobias Weiss;iCal-Export ohne Uhrzeit;Die exportierten Termine erscheinen im Kalender ganztägig.;mittel;30.07.2025
+Kundenportal;Sofia Klein;Kundenliste lässt sich nicht nach Name sortieren;Ein Klick auf die Spaltenüberschrift „Name“ passiert nichts.;niedrig;18.08.2025
+Termin-App;Lena Brandt;Offline-Modus löscht ungespeicherte Termine;Wenn die Verbindung abbricht, sind neu angelegte Termine weg.;kritisch;05.09.2025
+Kundenportal;Jonas Maier;Registrierung: Pflichtfeld ohne Markierung;Das Feld „Telefon“ ist Pflicht, aber nicht als solches gekennzeichnet.;niedrig;23.09.2025
+Termin-App;Elif Demir;Erinnerung kommt eine Stunde zu spät;Die Erinnerung trifft erst nach dem Beginn des Termins ein.;hoch;10.10.2025
+Kundenportal;Tobias Weiss;Passwort mit Sonderzeichen wird abgelehnt;"Ein Passwort mit „;“ oder „""“ wird ohne Begründung abgelehnt.";mittel;29.10.2025
+Termin-App;Sofia Klein;Farbe eines Termins lässt sich nicht ändern;Die Farbauswahl öffnet sich, speichert aber nichts.;niedrig;17.11.2025
+Kundenportal;Lena Brandt;Profil: Telefonnummer verliert die Null;Aus „0211 123456“ wird „211 123456“.;mittel;03.12.2025
+Termin-App;Jonas Maier;Buchung bei vollem Kalender möglich;Termine lassen sich doppelt buchen, wenn zwei Personen gleichzeitig klicken.;kritisch;21.12.2025
+Kundenportal;Elif Demir;Benachrichtigungen lassen sich nicht abschalten;Der Schalter springt nach dem Speichern zurück.;;12.01.2026
+Termin-App;Tobias Weiss;Kalender startet immer im Januar;Beim Öffnen springt die Ansicht auf Januar, nicht auf den aktuellen Monat.;mittel;02.02.2026
+Kundenportal;Sofia Klein;Rechnung: Anschrift ohne Hausnummer;Auf der PDF-Rechnung fehlt die Hausnummer, im Profil ist sie vorhanden.;hoch;24.02.2026
+Termin-App;Lena Brandt;Druckansicht der Terminliste ist leer;Beim Drucken erscheint nur die Kopfzeile, die Termine fehlen.;niedrig;16.03.2026
+Kundenportal;Jonas Maier;Login-Seite: Eingabe verliert Fokus;Nach einem Tippfehler im Benutzernamen springt der Cursor nicht ins Feld zurück.;niedrig;08.04.2026
