@@ -25,7 +25,7 @@ USE ticketsystem;
 -- ---------------------------------------------------------------------------
 
 -- AUFGABE 1: Tabelle "benutzer" anlegen (Spalten siehe docs/ER-Modell.md)
--- ...
+CREATE TABLE benutzer (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL, rolle ENUM('Kunde', 'Support', 'Entwicklung', 'Admin') NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4; 
 
 
 -- BEISPIEL (fertig): Tabelle "projekt". Daran kannst du dich orientieren.
@@ -36,11 +36,32 @@ CREATE TABLE projekt (
 
 
 -- AUFGABE 2: Tabelle "ticket" anlegen (mit drei Fremdschlüsseln)
--- ...
+CREATE TABLE ticket (id INT AUTO_INCREMENT PRIMARY KEY, projekt_id INT NOT NULL, ersteller_id INT NOT NULL, bearbeiter_id INT NULL, 
+titel VARCHAR(200) NOT NULL,
+beschreibung TEXT NULL,
+typ ENUM('Fehler', 'Wunsch') NOT NULL DEFAULT 'Fehler',
+schweregrad ENUM('niedrig', 'mittel', 'hoch', 'kritisch') NOT NULL DEFAULT 'mittel',
+status VARCHAR(20) NOT NULL DEFAULT 'Neu',
+erstellt_am DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+geaendert_am DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+FOREIGN KEY (projekt_id) REFERENCES projekt (id),
+FOREIGN KEY (ersteller_id) REFERENCES benutzer (id),
+FOREIGN KEY (bearbeiter_id) REFERENCES benutzer (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 
 
 -- AUFGABE 3: Tabelle "kommentar" anlegen (mit zwei Fremdschlüsseln)
--- ...
+CREATE TABLE kommentar (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+    ticket_id INT NOT NULL,
+  benutzer_id INT NOT NULL,
+    text TEXT NOT NULL,
+      intern TINYINT(1) NOT NULL DEFAULT 0,
+        erstellt_am DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (ticket_id) REFERENCES ticket (id),
+  FOREIGN KEY (benutzer_id) REFERENCES benutzer (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 -- ---------------------------------------------------------------------------
