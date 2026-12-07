@@ -1,0 +1,3 @@
+# Zeilenenden: CSV- und SQL-Dateien immer mit LF, damit der Import auf Windows und macOS gleich funktioniert
+*.csv text eol=lf
+*.sql text eol=lf

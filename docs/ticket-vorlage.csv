@@ -1,0 +1,4 @@
+Titel;Beschreibung;Rolle;Prioritaet
+Beispiel: Kunde sieht fremde Tickets;Als Kunde Lena Brandt sehe ich in der Datenbank auch Tickets anderer Kunden.;Kunde;hoch
+Beispiel: Wunsch nach Suchfunktion;Support möchte Tickets nach Stichwort im Titel finden.;Support;mittel
+Beispiel: Seed-Daten ohne Bearbeiter;Bei offenen Tickets in Arbeit fehlt der Bearbeiter.;Entwicklung;niedrig

@@ -1,0 +1,26 @@
+projekt_id;titel;erwartetes_ergebnis
+1;Login mit gültigen Zugangsdaten;Der Kunde landet auf der Startseite und sieht seinen Namen.
+1;Login mit falschem Passwort;Es erscheint eine verständliche Fehlermeldung, es wird kein Konto gesperrt.
+1;Passwort zurücksetzen;Der Kunde erhält innerhalb von fünf Minuten eine E-Mail mit einem Link.
+1;Registrierung mit bereits vorhandener E-Mail-Adresse;Die Registrierung wird abgelehnt, die Meldung nennt den Grund.
+1;Rechnung als PDF speichern;Die Datei enthält Rechnungsnummer, Datum und alle Positionen.
+1;Suche nach „rechnung“ und „Rechnung“;Beide Schreibweisen liefern dieselben Treffer.
+1;Name mit Umlauten speichern (zum Beispiel „Müller“);Der Name wird in Liste und Profil korrekt angezeigt.
+1;Adresse ändern;Die neue Adresse erscheint sofort im Profil und auf der nächsten Rechnung.
+1;Dokument mit 20 MB hochladen;Der Upload gelingt oder es erscheint eine Meldung mit der erlaubten Höchstgröße.
+1;Newsletter abmelden;Nach dem Klick auf den Link erhält der Kunde keine weiteren Newsletter.
+1;Zahlungsart ändern;Die neue Zahlungsart wird gespeichert und bei der nächsten Zahlung vorgeschlagen.
+1;Startseite auf dem Handy öffnen;Alle Inhalte sind ohne seitliches Scrollen lesbar.
+1;Kundenliste exportieren (mehr als 500 Zeilen);Die Datei enthält alle Zeilen, nicht nur die ersten 100.
+2;Termin buchen;Der Termin erscheint genau einmal in der Terminliste.
+2;Termin absagen;Der Termin verschwindet aus der Liste, der Kunde erhält eine Bestätigung.
+2;Termin um 24 Stunden vorher erinnern;Die Erinnerung kommt genau einen Tag vor dem Termin an.
+2;Monatsansicht im Kalender öffnen;Die App bleibt stabil, auch wenn der Monat keine Termine enthält.
+2;Zeitzone bei Terminen prüfen;Die angezeigte Uhrzeit stimmt mit der gebuchten Uhrzeit überein.
+2;Terminserie anlegen (jede Woche, zehnmal);Es entstehen zehn Termine im Abstand von sieben Tagen.
+2;Mehrere Termine gleichzeitig verschieben;Alle ausgewählten Termine haben danach das neue Datum.
+2;Teilnehmerliste eines Termins anzeigen;Alle angemeldeten Personen erscheinen mit Namen.
+2;Kalender als iCal-Datei exportieren;Die Datei lässt sich in einem gängigen Kalenderprogramm öffnen.
+2;App ohne Internetverbindung starten;Die bereits geladenen Termine sind lesbar, neue Buchungen werden abgelehnt.
+2;Push-Meldung bei Terminänderung;Die Meldung erscheint innerhalb einer Minute auf dem Gerät.
+2;Terminliste mit 500 Terminen laden;Die Liste erscheint in weniger als zwei Sekunden.

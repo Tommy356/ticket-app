@@ -44,17 +44,20 @@ SOURCE sql/reset.sql;
 
 Alternativ importierst du die Datei in phpMyAdmin (`http://localhost/phpmyadmin`) über „Importieren“.
 
-## Aufgabe Tag 1
+## Aufgabe Tag 2
 
-1. Öffne `sql/reset.sql` und lies sie ganz durch.
-2. Lege die Tabellen `benutzer`, `ticket` und `kommentar` an. Die Tabelle `projekt` ist als Beispiel schon fertig. Alle Spalten und Regeln stehen in [docs/ER-Modell.md](docs/ER-Modell.md).
-3. Führe `sql/reset.sql` aus. Die Beispieldaten unten in der Datei sind fertig und sollen sich ohne Fehler einspielen lassen.
-4. Öffne die Setup-Seite im Browser. Alle vier Tabellen müssen „vorhanden“ sein und Zeilen enthalten.
-5. Lege einen eigenen Branch an und lade ihn hoch (siehe unten).
+Stand heute: `sql/reset.sql` enthält die Musterlösung der Tabellen von Tag 1, die neue Tabelle `testfall` und 200 Tickets.
 
-**Geschafft, wenn:** `sql/reset.sql` läuft ohne Fehler durch und `SELECT * FROM ticket;` liefert die 20 Beispiel-Tickets.
+1. `git switch main`, `git pull`, dann `sql/reset.sql` ausführen.
+2. Öffne `sql/import.sql` und ergänze Teil A (Testfälle) und Teil B (Altfehler). Die CSV-Dateien liegen im Ordner `daten/`.
+3. Starte `mysql` im Projektordner und führe `SOURCE sql/import.sql;` aus.
+4. Schreibe in `sql/auswertungen.sql` die Join-Abfragen. Die erwarteten Ergebnisse stehen dabei.
+5. Öffne `kundenreport.php` im Browser (`http://localhost/TicketSystem/kundenreport.php?kunde=1`) und erweitere die Abfrage um Projekt, Bearbeiter und Kommentare.
+6. Eigener Branch: `git switch -c vorname-tag02`.
 
-Wenn du früh fertig bist, ergänze eigene Beispieldaten am Ende der Datei.
+**Geschafft, wenn:** `testfall` 25 Zeilen und `ticket` 240 Zeilen hat, die Auswertungen die erwarteten Zeilenzahlen liefern und die CSV-Datei des Kundenreports sich öffnen lässt.
+
+Die Datei `docs/ticket-vorlage.csv` ist die Vorlage, in der die User-Teams ihre Tickets sammeln.
 
 ## So arbeiten wir mit Git
 
@@ -86,9 +89,13 @@ Einen Überblick über alle Befehle bekommst du im Git-Spickzettel des Kurses.
 
 | Pfad | Inhalt |
 |---|---|
-| `index.php` | Setup-Prüfung für Tag 1, wächst später zur Oberfläche |
+| `index.php` | Setup-Prüfung, wächst später zur Oberfläche |
+| `kundenreport.php` | CSV-Export des Kundenreports (Tag 2) |
+| `daten/` | CSV-Dateien für den Import (Tag 2) |
 | `db.php` | Hilfsfunktionen: Datenbankverbindung und Escaping |
 | `config.example.php` | Vorlage für die Zugangsdaten |
 | `config.php` | deine persönliche Kopie, wird **nicht** hochgeladen |
 | `sql/reset.sql` | baut die Datenbank neu auf |
+| `sql/import.sql` | Datenimport von Tag 2 |
+| `sql/auswertungen.sql` | Join-Abfragen von Tag 2 |
 | `docs/ER-Modell.md` | Tabellen und Spalten |

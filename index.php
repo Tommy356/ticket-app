@@ -2,8 +2,8 @@
 declare(strict_types=1);
 require __DIR__ . '/db.php';
 
-// Setup-Prüfung für Tag 1: Läuft die Verbindung? Gibt es die Tabellen? Sind Daten da?
-$tabellen = ['benutzer', 'projekt', 'ticket', 'kommentar'];
+// Setup-Prüfung: Läuft die Verbindung? Gibt es die Tabellen? Sind Daten da?
+$tabellen = ['benutzer', 'projekt', 'ticket', 'kommentar', 'testfall'];
 $fehler = null;
 $zeilen = [];
 

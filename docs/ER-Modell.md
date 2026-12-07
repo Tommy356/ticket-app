@@ -1,7 +1,7 @@
-# ER-Modell der Ticket-App (Stand Tag 1)
+# ER-Modell der Ticket-App (Stand Tag 2)
 
-Das Modell startet bewusst klein und wächst mit dem Kurs. Am Tag 1 legst du diese vier Tabellen an.
-Die Tabellen `testfall` (Tag 2), `statushistorie` und `audit_log` (Tag 5) kommen später dazu.
+Das Modell startet bewusst klein und wächst mit dem Kurs. Am Tag 1 legst du vier Tabellen an, an Tag 2 kommt `testfall` dazu.
+Die Tabellen `statushistorie` und `audit_log` (Tag 5) folgen später.
 
 ## Diagramm
 
@@ -14,6 +14,7 @@ erDiagram
     benutzer |o--o{ ticket    : "bearbeitet"
     ticket   ||--o{ kommentar : "hat"
     benutzer ||--o{ kommentar : "schreibt"
+    projekt  ||--o{ testfall  : "hat"
 ```
 
 ## Tabellen und Spalten
@@ -62,6 +63,15 @@ Die Spalte `id` ist überall der Primärschlüssel und zählt mit `AUTO_INCREMEN
 | text | TEXT | Pflichtfeld |
 | intern | TINYINT(1) | Pflichtfeld, Standardwert 0. 1 bedeutet: nur für Support und Entwicklung sichtbar |
 | erstellt_am | DATETIME | Pflichtfeld, Standardwert `CURRENT_TIMESTAMP` |
+
+### testfall (neu an Tag 2)
+
+| Spalte | Datentyp | Regeln |
+|---|---|---|
+| id | INT | Primärschlüssel, AUTO_INCREMENT |
+| projekt_id | INT | Pflichtfeld, Fremdschlüssel auf `projekt(id)` |
+| titel | VARCHAR(200) | Pflichtfeld |
+| erwartetes_ergebnis | TEXT | Pflichtfeld |
 
 ## Rollen
 
