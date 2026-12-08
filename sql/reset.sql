@@ -16,6 +16,9 @@
 -- Stand jederzeit wiederherstellen.
 -- ===========================================================================
 
+-- Eine Test Änderung
+
+--
 -- Zeichensatz der Verbindung: damit Umlaute unabhängig von den Einstellungen Deines
 -- Terminals richtig gespeichert werden.
 SET NAMES utf8mb4;
