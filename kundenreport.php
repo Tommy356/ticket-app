@@ -16,9 +16,21 @@ if ($kundeId < 1) {
 // AUFGABE (Tag 2, Teil C): Ersetze diese einfache Abfrage durch Deine Join-Abfrage mit
 // Projektname, Bearbeiter und der Anzahl öffentlicher Kommentare (siehe Arbeitsauftrag).
 // :kunde ist ein Platzhalter. Er wird unten sicher mit der Kunden-Nummer gefüllt.
-$sql = "SELECT t.id AS ticket_nr, t.titel, t.status
+$sql = "SELECT t.id AS ticket_nr,
+               p.name AS projekt,
+               t.titel,
+               t.typ,
+               t.schweregrad,
+               t.status,
+               DATE_FORMAT(t.erstellt_am, '%d.%m.%Y') AS erstellt_am,
+               b.name AS bearbeiter,
+               COUNT(k.id) AS oeffentliche_kommentare
         FROM ticket t
+        JOIN projekt p        ON p.id = t.projekt_id
+        LEFT JOIN benutzer b  ON b.id = t.bearbeiter_id
+        LEFT JOIN kommentar k ON k.ticket_id = t.id AND k.intern = 0
         WHERE t.ersteller_id = :kunde
+        GROUP BY t.id, p.name, t.titel, t.typ, t.schweregrad, t.status, t.erstellt_am, b.name
         ORDER BY t.id";
 
 $stmt = db()->prepare($sql);
