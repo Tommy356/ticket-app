@@ -1,9 +1,10 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/db.php';
+require __DIR__ . '/aktionen.php';
 
 /**
- * Ticketliste je Rolle (Tag 3).
+ * Ticketliste je Rolle (Tag 3) mit der Aktion "Übernehmen" für die Entwicklung (Tag 4).
  * Aufruf: http://localhost/TicketSystem/liste.php  (Benutzer oben auswählen)
  *
  * Ablauf:
@@ -12,14 +13,13 @@ require __DIR__ . '/db.php';
  * 3. Über diese Verbindung lesen wir nur die View der Rolle. Alles Weitere regelt die Datenbank.
  */
 
-// AUFGABE 1: Welche View gehört zu welcher Rolle? Die Namen stehen fest im Programm,
-// nie aus der Adresszeile. Ergänze die drei fehlenden Zeilen (Kunde ist als Beispiel fertig).
+// Welche View gehört zu welcher Rolle? Die Namen stehen fest im Programm, nie aus der Adresszeile.
 // Der Administrator liest wie der Support die Ansicht v_support_tickets.
 $viewJeRolle = [
-    'Kunde' => 'v_kunde_tickets',
-    // 'Support'     => ...,
-    // 'Entwicklung' => ...,
-    // 'Admin'       => ...,
+    'Kunde'       => 'v_kunde_tickets',
+    'Support'     => 'v_support_tickets',
+    'Entwicklung' => 'v_entwicklung_tickets',
+    'Admin'       => 'v_support_tickets',
 ];
 
 $fehler   = null;
@@ -27,6 +27,7 @@ $alle     = [];
 $benutzer = null;
 $zeilen   = [];
 $gesamt   = 0;
+$ergebnis = null;   // Ergebnis einer Aktion: ['ok' => bool, 'meldung' => string]
 
 try {
     $alle = db()->query('SELECT id, name, rolle, db_konto FROM benutzer ORDER BY id')->fetchAll();
@@ -38,14 +39,19 @@ try {
         }
     }
 
+    // AUFGABE 4: Wurde die Seite mit POST aufgerufen (Klick auf "Übernehmen"), dann rufe
+    // ticket_uebernehmen() auf. Sie braucht die Verbindung db(), die Ticketnummer ($_POST['ticket'])
+    // und die Id des gewählten Benutzers. Das Ergebnis speicherst Du in $ergebnis.
+    // Mache das, bevor die Liste gelesen wird, damit sie den neuen Stand zeigt.
+    // if ($benutzer !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    //     ...
+    // }
+
     if ($benutzer !== null) {
-        // AUFGABE 2: Öffne mit db_konto(...) eine Verbindung mit dem Datenbankkonto des Benutzers
-        // und lies darüber die View seiner Rolle.
-        //   - $view   : die View aus $viewJeRolle
-        //   - $konto  : die Verbindung, die db_konto($benutzer['db_konto']) liefert
-        //   - $gesamt : Zahl der Zeilen der View (SELECT COUNT(*) FROM <view>, mit fetchColumn())
-        //   - $zeilen : die neuesten 50 Tickets (ORDER BY ticket_nr DESC LIMIT 50, mit fetchAll())
-        // Tipp: Mit $konto->query("SELECT ... FROM $view ...") und den Funktionen aus kundenreport.php.
+        $view   = $viewJeRolle[$benutzer['rolle']];
+        $konto  = db_konto($benutzer['db_konto']);
+        $gesamt = (int) $konto->query("SELECT COUNT(*) FROM $view")->fetchColumn();
+        $zeilen = $konto->query("SELECT * FROM $view ORDER BY ticket_nr DESC LIMIT 50")->fetchAll();
     }
 } catch (Throwable $e) {
     $fehler = $e->getMessage();
@@ -64,6 +70,10 @@ try {
         th { background: #f2f2f2; }
         .fehler { background: #fdecea; border: 1px solid #f5b5ae; padding: .6rem .8rem; margin-top: 1rem; }
         .hinweis { color: #555; }
+        .meldung { padding: .6rem .8rem; margin-top: 1rem; border: 1px solid; }
+        .meldung.ok { background: #e8f5e9; border-color: #a5d6a7; }
+        .meldung.nein { background: #fdecea; border-color: #f5b5ae; }
+        form.aktion { margin: 0; }
     </style>
 </head>
 <body>
@@ -92,6 +102,9 @@ try {
         Datenbankkonto <code><?= h($benutzer['db_konto']) ?></code>, Ansicht <code><?= h($viewJeRolle[$benutzer['rolle']] ?? '(noch nicht eingetragen)') ?></code>.
         Diese Ansicht enthält <strong><?= $gesamt ?></strong> Tickets, angezeigt werden höchstens die neuesten 50.
     </p>
+    <?php if ($ergebnis !== null): ?>
+        <p class="meldung <?= $ergebnis['ok'] ? 'ok' : 'nein' ?>"><?= h($ergebnis['meldung']) ?></p>
+    <?php endif; ?>
     <?php if (count($zeilen) === 0): ?>
         <p>Keine Tickets.</p>
     <?php else: ?>
@@ -100,12 +113,21 @@ try {
                 <?php foreach (array_keys($zeilen[0]) as $spalte): ?>
                     <th><?= h($spalte) ?></th>
                 <?php endforeach; ?>
+                <?php if ($benutzer['rolle'] === 'Entwicklung'): ?><th>Aktion</th><?php endif; ?>
             </tr>
             <?php foreach ($zeilen as $zeile): ?>
                 <tr>
                     <?php foreach ($zeile as $wert): ?>
                         <td><?= h($wert === null ? '' : (string) $wert) ?></td>
                     <?php endforeach; ?>
+                    <?php if ($benutzer['rolle'] === 'Entwicklung'): ?>
+                        <td>
+                            <?php // AUFGABE 5: Zeige den Knopf nur, wenn das Ticket den Status "Bestätigt" hat und noch keinen Bearbeiter. ?>
+                            <?php // Hier kommt der Knopf hin: ein Formular mit method="post" und der Adresse liste.php?benutzer=ID
+                                  // (ID ist die Id des gewählten Benutzers), einem versteckten Feld mit dem Namen ticket
+                                  // (input type="hidden") und der Ticketnummer als Wert sowie einem Knopf "Übernehmen". ?>
+                        </td>
+                    <?php endif; ?>
                 </tr>
             <?php endforeach; ?>
         </table>

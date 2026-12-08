@@ -19,12 +19,31 @@ USE ticketsystem;
 -- Prüfung: SELECT COUNT(*) FROM v_support_tickets;  -- 240
 --          SELECT SUM(kommentare), SUM(davon_intern) FROM v_support_tickets;  -- 337 und 118
 
+CREATE OR REPLACE VIEW v_support_tickets AS
+SELECT t.id AS ticket_nr, p.name AS projekt, t.titel, t.typ, t.schweregrad, t.status,
+       ersteller.name AS ersteller, bearb.name AS bearbeiter, t.erstellt_am, t.geaendert_am,
+       (SELECT COUNT(*) FROM kommentar k WHERE k.ticket_id = t.id) AS kommentare,
+       (SELECT COUNT(*) FROM kommentar k WHERE k.ticket_id = t.id AND k.intern = 1) AS davon_intern
+FROM ticket t
+JOIN projekt p ON p.id = t.projekt_id
+JOIN benutzer ersteller ON ersteller.id = t.ersteller_id
+LEFT JOIN benutzer bearb ON bearb.id = t.bearbeiter_id;
+
 
 -- AUFGABE 2: v_entwicklung_tickets – bestätigte und laufende Tickets für die Entwicklung.
 -- Spalten: ticket_nr, projekt, titel, beschreibung, typ, schweregrad, status, bearbeiter,
 --   erstellt_am, geaendert_am, kommentare (Anzahl aller Kommentare).
 -- Nur Tickets mit Status 'Bestätigt' oder 'In Arbeit'.
 -- Prüfung: SELECT COUNT(*) FROM v_entwicklung_tickets;  -- 47
+
+CREATE OR REPLACE VIEW v_entwicklung_tickets AS
+SELECT t.id AS ticket_nr, p.name AS projekt, t.titel, t.beschreibung, t.typ, t.schweregrad, t.status,
+       bearb.name AS bearbeiter, t.erstellt_am, t.geaendert_am,
+       (SELECT COUNT(*) FROM kommentar k WHERE k.ticket_id = t.id) AS kommentare
+FROM ticket t
+JOIN projekt p ON p.id = t.projekt_id
+LEFT JOIN benutzer bearb ON bearb.id = t.bearbeiter_id
+WHERE t.status IN ('Bestätigt', 'In Arbeit');
 
 
 -- AUFGABE 3: v_kunde_tickets – die eigenen Tickets eines Kunden, ohne interne Kommentare.
@@ -37,6 +56,16 @@ USE ticketsystem;
 -- Prüfung erst nach sql/rechte.sql, mit dem Konto des Kunden (siehe Arbeitsauftrag):
 --   als u_kunde_1: 64 Zeilen, als u_kunde_2: 67, als u_kunde_3: 94.
 --   Als root siehst Du in dieser View 0 Zeilen, weil root zu keinem Kunden gehört. Das ist richtig.
+
+CREATE OR REPLACE VIEW v_kunde_tickets AS
+SELECT t.id AS ticket_nr, p.name AS projekt, t.titel, t.typ, t.schweregrad, t.status,
+       bearb.name AS bearbeiter, t.erstellt_am,
+       (SELECT COUNT(*) FROM kommentar k WHERE k.ticket_id = t.id AND k.intern = 0) AS kommentare
+FROM ticket t
+JOIN projekt p ON p.id = t.projekt_id
+JOIN benutzer ersteller ON ersteller.id = t.ersteller_id
+LEFT JOIN benutzer bearb ON bearb.id = t.bearbeiter_id
+WHERE ersteller.db_konto = SUBSTRING_INDEX(USER(), '@', 1);
 
 
 -- ZUSATZ (für Schnelle): v_kunde_kommentare – die öffentlichen Kommentare der eigenen Tickets.
