@@ -44,18 +44,22 @@ SOURCE sql/reset.sql;
 
 Alternativ importierst du die Datei in phpMyAdmin (`http://localhost/phpmyadmin`) über „Importieren“.
 
-## Aufgabe Tag 2
+## Aufgabe Tag 3
 
-Stand heute: `sql/reset.sql` enthält die Musterlösung der Tabellen von Tag 1, die neue Tabelle `testfall` und 200 Tickets.
+Stand heute: `sql/reset.sql` enthält die Musterlösung M2. Das sind die Tabellen, die Tabelle `testfall`, 240 Tickets (200 plus die 40 importierten Altfehler) und die 25 Testfälle. Neu ist die Spalte `benutzer.db_konto`.
+Die Dateien `sql/import.sql`, `sql/auswertungen.sql` und `kundenreport.php` zeigen jetzt die Musterlösung von Tag 2.
 
-1. `git switch main`, `git pull`, dann `sql/reset.sql` ausführen.
-2. Öffne `sql/import.sql` und ergänze Teil A (Testfälle) und Teil B (Altfehler). Die CSV-Dateien liegen im Ordner `daten/`.
-3. Starte `mysql` im Projektordner und führe `SOURCE sql/import.sql;` aus.
-4. Schreibe in `sql/auswertungen.sql` die Join-Abfragen. Die erwarteten Ergebnisse stehen dabei.
-5. Öffne `kundenreport.php` im Browser (`http://localhost/TicketSystem/kundenreport.php?kunde=1`) und erweitere die Abfrage um Projekt, Bearbeiter und Kommentare.
-6. Eigener Branch: `git switch -c vorname-tag02`.
+1. `git switch main`, `git pull`, dann `sql/reset.sql` ausführen. **Nicht** zusätzlich `sql/import.sql` ausführen, sonst stehen die Daten doppelt da.
+2. Öffne `config.example.php`, kopiere die Zeile `'konto_passwort' => 'kurs_pw'` in Deine `config.php`. (Ohne diese Zeile nimmt `db.php` den gleichen Wert als Standard.)
+3. `sql/subselects.sql`: sieben Aufgaben mit Subselects. Die erwarteten Ergebnisse stehen dabei.
+4. `sql/views.sql`: die drei Views `v_support_tickets`, `v_entwicklung_tickets` und `v_kunde_tickets`.
+5. `sql/rechte.sql`: sechs Datenbankkonten mit minimalen Rechten. Führe diese Datei als `root` aus.
+6. `liste.php`: Ticketliste mit Benutzerwahl. Es fehlen zwei Stellen (AUFGABE 1 und 2 in der Datei).
+7. Eigener Branch: `git switch -c vorname-tag03`, freiwillig bis 17:00 Uhr hochladen.
 
-**Geschafft, wenn:** `testfall` 25 Zeilen und `ticket` 240 Zeilen hat, die Auswertungen die erwarteten Zeilenzahlen liefern und die CSV-Datei des Kundenreports sich öffnen lässt.
+**Geschafft, wenn:** `http://localhost/TicketSystem/liste.php` für Lena Brandt 64 Tickets zeigt, für Sofia Klein 94, für Jonas Maier (Support) 240 und für Paul Schmitt (Entwicklung) 47. Das Konto `u_kunde_1` darf die Tabelle `ticket` nicht lesen.
+
+**Reihenfolge nach jedem Reset:** `reset.sql`, dann `views.sql`, dann `rechte.sql`. Mit `SOURCE sql/alles.sql;` geht das in einem Zug (nur in der `mysql`-Konsole, nicht in phpMyAdmin).
 
 Die Datei `docs/ticket-vorlage.csv` ist die Vorlage, in der die User-Teams ihre Tickets sammeln.
 
@@ -90,12 +94,17 @@ Einen Überblick über alle Befehle bekommst du im Git-Spickzettel des Kurses.
 | Pfad | Inhalt |
 |---|---|
 | `index.php` | Setup-Prüfung, wächst später zur Oberfläche |
-| `kundenreport.php` | CSV-Export des Kundenreports (Tag 2) |
+| `kundenreport.php` | CSV-Export des Kundenreports (Tag 2, Musterlösung) |
+| `liste.php` | Ticketliste je Benutzer und Rolle (Tag 3) |
 | `daten/` | CSV-Dateien für den Import (Tag 2) |
-| `db.php` | Hilfsfunktionen: Datenbankverbindung und Escaping |
+| `db.php` | Hilfsfunktionen: Datenbankverbindungen (`db()`, `db_konto()`) und Escaping |
 | `config.example.php` | Vorlage für die Zugangsdaten |
 | `config.php` | deine persönliche Kopie, wird **nicht** hochgeladen |
 | `sql/reset.sql` | baut die Datenbank neu auf |
-| `sql/import.sql` | Datenimport von Tag 2 |
-| `sql/auswertungen.sql` | Join-Abfragen von Tag 2 |
+| `sql/import.sql` | Datenimport von Tag 2 (Musterlösung, steht jetzt auch in reset.sql) |
+| `sql/auswertungen.sql` | Join-Abfragen von Tag 2 (Musterlösung) |
+| `sql/subselects.sql` | Subselect-Aufgaben von Tag 3 |
+| `sql/views.sql` | Views der Ticket-App (Tag 3) |
+| `sql/rechte.sql` | Datenbankkonten und Rechte (Tag 3) |
+| `sql/alles.sql` | reset, views und rechte in einem Zug |
 | `docs/ER-Modell.md` | Tabellen und Spalten |

@@ -9,8 +9,11 @@
 --   mysql -u root
 --   SOURCE sql/reset.sql;
 --
--- Stand Tag 02: Musterlösung M1 (Tabellen von Tag 1) plus Tabelle testfall und ein
--- größerer Datenbestand (200 Tickets). Die Datenimporte von Tag 2 stehen in sql/import.sql.
+-- Stand Tag 03: Musterlösung M2. Das sind die Tabellen von Tag 1 (M1), die Tabelle testfall,
+-- der größere Datenbestand (200 Tickets) und das Ergebnis des Imports von Tag 2
+-- (25 Testfälle, 40 Altfehler als Tickets 201 bis 240, siehe TEIL 4).
+-- Neu an Tag 3: die Spalte benutzer.db_konto (zu welchem Datenbankkonto gehört wer).
+-- Views und Datenbankkonten sind Aufgabe von Tag 3 und stehen in sql/views.sql und sql/rechte.sql.
 --
 -- Jede Änderung an der Datenbank gehört in diese Datei. Dann lässt sich der
 -- Stand jederzeit wiederherstellen.
@@ -34,7 +37,8 @@ USE ticketsystem;
 CREATE TABLE benutzer (
   id    INT AUTO_INCREMENT PRIMARY KEY,
   name  VARCHAR(100) NOT NULL,
-  rolle ENUM('Kunde','Support','Entwicklung','Admin') NOT NULL
+  rolle ENUM('Kunde','Support','Entwicklung','Admin') NOT NULL,
+  db_konto VARCHAR(50) NULL   -- NEU an Tag 3: Name des Datenbankkontos (siehe sql/rechte.sql)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE projekt (
@@ -85,16 +89,16 @@ CREATE TABLE testfall (
 -- Dieser Teil ist fertig. Du musst hier nichts ändern.
 -- ---------------------------------------------------------------------------
 
-INSERT INTO benutzer (id, name, rolle) VALUES
-  (1, 'Lena Brandt', 'Kunde'),
-  (2, 'Tobias Weiss', 'Kunde'),
-  (3, 'Sofia Klein', 'Kunde'),
-  (4, 'Jonas Maier', 'Support'),
-  (5, 'Elif Demir', 'Support'),
-  (6, 'Paul Schmitt', 'Entwicklung'),
-  (7, 'Nina Roth', 'Entwicklung'),
-  (8, 'Felix Braun', 'Entwicklung'),
-  (9, 'Alex Sommer', 'Admin');
+INSERT INTO benutzer (id, name, rolle, db_konto) VALUES
+  (1, 'Lena Brandt', 'Kunde', 'u_kunde_1'),
+  (2, 'Tobias Weiss', 'Kunde', 'u_kunde_2'),
+  (3, 'Sofia Klein', 'Kunde', 'u_kunde_3'),
+  (4, 'Jonas Maier', 'Support', 'u_support'),
+  (5, 'Elif Demir', 'Support', 'u_support'),
+  (6, 'Paul Schmitt', 'Entwicklung', 'u_entwicklung'),
+  (7, 'Nina Roth', 'Entwicklung', 'u_entwicklung'),
+  (8, 'Felix Braun', 'Entwicklung', 'u_entwicklung'),
+  (9, 'Alex Sommer', 'Admin', 'u_admin');
 
 INSERT INTO projekt (id, name) VALUES
   (1, 'Kundenportal'),
@@ -650,3 +654,81 @@ INSERT INTO kommentar (ticket_id, benutzer_id, text, intern, erstellt_am) VALUES
   (200, 2, 'Bei mir tritt es weiterhin auf.', 0, '2026-12-04 17:00:00'),
   (200, 4, 'Prüfung abgeschlossen, Ergebnis stimmt mit der Erwartung überein.', 1, '2026-12-04 17:00:00'),
   (200, 6, 'Ich übernehme das Ticket.', 0, '2026-12-04 17:00:00');
+
+-- ---------------------------------------------------------------------------
+-- TEIL 4 (neu an Tag 3): Ergebnis des Imports von Tag 2 (Musterlösung M2).
+-- 25 Testfälle und 40 Altfehler als Tickets 201 bis 240. Damit alle nach dem Reset
+-- denselben Stand haben, steht das Ergebnis hier als fertige INSERT-Anweisungen.
+-- Die Altfehler haben als Änderungsdatum ihr Meldedatum (so rechnet jede Auswertung gleich).
+-- Dieser Teil ist fertig. Du musst hier nichts ändern.
+-- WICHTIG: sql/import.sql danach NICHT mehr ausführen, sonst stehen die Daten doppelt da.
+-- ---------------------------------------------------------------------------
+
+INSERT INTO testfall (id, projekt_id, titel, erwartetes_ergebnis) VALUES
+  (1, 1, 'Login mit gültigen Zugangsdaten', 'Der Kunde landet auf der Startseite und sieht seinen Namen.'),
+  (2, 1, 'Login mit falschem Passwort', 'Es erscheint eine verständliche Fehlermeldung, es wird kein Konto gesperrt.'),
+  (3, 1, 'Passwort zurücksetzen', 'Der Kunde erhält innerhalb von fünf Minuten eine E-Mail mit einem Link.'),
+  (4, 1, 'Registrierung mit bereits vorhandener E-Mail-Adresse', 'Die Registrierung wird abgelehnt, die Meldung nennt den Grund.'),
+  (5, 1, 'Rechnung als PDF speichern', 'Die Datei enthält Rechnungsnummer, Datum und alle Positionen.'),
+  (6, 1, 'Suche nach „rechnung“ und „Rechnung“', 'Beide Schreibweisen liefern dieselben Treffer.'),
+  (7, 1, 'Name mit Umlauten speichern (zum Beispiel „Müller“)', 'Der Name wird in Liste und Profil korrekt angezeigt.'),
+  (8, 1, 'Adresse ändern', 'Die neue Adresse erscheint sofort im Profil und auf der nächsten Rechnung.'),
+  (9, 1, 'Dokument mit 20 MB hochladen', 'Der Upload gelingt oder es erscheint eine Meldung mit der erlaubten Höchstgröße.'),
+  (10, 1, 'Newsletter abmelden', 'Nach dem Klick auf den Link erhält der Kunde keine weiteren Newsletter.'),
+  (11, 1, 'Zahlungsart ändern', 'Die neue Zahlungsart wird gespeichert und bei der nächsten Zahlung vorgeschlagen.'),
+  (12, 1, 'Startseite auf dem Handy öffnen', 'Alle Inhalte sind ohne seitliches Scrollen lesbar.'),
+  (13, 1, 'Kundenliste exportieren (mehr als 500 Zeilen)', 'Die Datei enthält alle Zeilen, nicht nur die ersten 100.'),
+  (14, 2, 'Termin buchen', 'Der Termin erscheint genau einmal in der Terminliste.'),
+  (15, 2, 'Termin absagen', 'Der Termin verschwindet aus der Liste, der Kunde erhält eine Bestätigung.'),
+  (16, 2, 'Termin um 24 Stunden vorher erinnern', 'Die Erinnerung kommt genau einen Tag vor dem Termin an.'),
+  (17, 2, 'Monatsansicht im Kalender öffnen', 'Die App bleibt stabil, auch wenn der Monat keine Termine enthält.'),
+  (18, 2, 'Zeitzone bei Terminen prüfen', 'Die angezeigte Uhrzeit stimmt mit der gebuchten Uhrzeit überein.'),
+  (19, 2, 'Terminserie anlegen (jede Woche, zehnmal)', 'Es entstehen zehn Termine im Abstand von sieben Tagen.'),
+  (20, 2, 'Mehrere Termine gleichzeitig verschieben', 'Alle ausgewählten Termine haben danach das neue Datum.'),
+  (21, 2, 'Teilnehmerliste eines Termins anzeigen', 'Alle angemeldeten Personen erscheinen mit Namen.'),
+  (22, 2, 'Kalender als iCal-Datei exportieren', 'Die Datei lässt sich in einem gängigen Kalenderprogramm öffnen.'),
+  (23, 2, 'App ohne Internetverbindung starten', 'Die bereits geladenen Termine sind lesbar, neue Buchungen werden abgelehnt.'),
+  (24, 2, 'Push-Meldung bei Terminänderung', 'Die Meldung erscheint innerhalb einer Minute auf dem Gerät.'),
+  (25, 2, 'Terminliste mit 500 Terminen laden', 'Die Liste erscheint in weniger als zwei Sekunden.');
+
+INSERT INTO ticket (id, projekt_id, ersteller_id, bearbeiter_id, titel, beschreibung, typ, schweregrad, status, erstellt_am, geaendert_am) VALUES
+  (201, 1, 1, NULL, 'Login schlägt nach Passwortwechsel fehl', 'Nach dem Ändern des Passworts muss man sich dreimal anmelden, bevor es klappt.', 'Fehler', 'hoch', 'Neu', '2024-02-14 00:00:00', '2024-02-14 00:00:00'),
+  (202, 1, 2, NULL, 'Rechnungsdatum steht im falschen Format', 'Auf der Rechnung steht 2024-03-05 statt 05.03.2024.', 'Fehler', 'niedrig', 'Neu', '2024-03-05 00:00:00', '2024-03-05 00:00:00'),
+  (203, 2, 3, NULL, 'Termin wird um eine Stunde verschoben', 'Nach der Umstellung auf Sommerzeit liegt der Termin eine Stunde zu früh.', 'Fehler', 'hoch', 'Neu', '2024-04-01 00:00:00', '2024-04-01 00:00:00'),
+  (204, 1, 1, NULL, 'Export bricht ab; Datei bleibt leer', 'Der Export der Kundenliste erzeugt eine leere Datei, wenn mehr als 100 Kunden gewählt sind.', 'Fehler', 'mittel', 'Neu', '2024-04-17 00:00:00', '2024-04-17 00:00:00'),
+  (205, 2, 4, NULL, 'Erinnerungsmail enthält falschen Namen', 'In der Mail steht der Name der Vorgängerin des Kunden.', 'Fehler', 'mittel', 'Neu', '2024-05-23 00:00:00', '2024-05-23 00:00:00'),
+  (206, 1, 5, NULL, 'Suche ignoriert Umlaute', 'Die Suche nach „Müller“ findet nur „Mueller“, aber nicht „Müller“.', 'Fehler', 'mittel', 'Neu', '2024-06-11 00:00:00', '2024-06-11 00:00:00'),
+  (207, 2, 2, NULL, 'Kalender zeigt Wochenende doppelt', 'In der Wochenansicht erscheinen Samstag und Sonntag zweimal nebeneinander.', 'Fehler', 'niedrig', 'Neu', '2024-07-02 00:00:00', '2024-07-02 00:00:00'),
+  (208, 1, 3, NULL, 'Profilbild lässt sich nicht löschen', 'Der Löschen-Knopf reagiert nicht.', 'Fehler', 'mittel', 'Neu', '2024-07-19 00:00:00', '2024-07-19 00:00:00'),
+  (209, 2, 1, NULL, 'Absage bestätigt, Termin bleibt sichtbar', 'Nach der Absage steht der Termin weiter in der Liste, bis man neu lädt.', 'Fehler', 'mittel', 'Neu', '2024-08-08 00:00:00', '2024-08-08 00:00:00'),
+  (210, 1, 4, NULL, 'Passwort-Mail landet im Spam-Ordner', 'Bei mehreren Kunden kommt die Mail „Passwort vergessen“ nur im Spam-Ordner an.', 'Fehler', 'hoch', 'Neu', '2024-08-27 00:00:00', '2024-08-27 00:00:00'),
+  (211, 2, 5, NULL, 'Push-Meldung kommt doppelt', 'Jede Meldung zu einer Terminänderung erscheint zweimal.', 'Fehler', 'niedrig', 'Neu', '2024-09-13 00:00:00', '2024-09-13 00:00:00'),
+  (212, 1, 2, NULL, 'Zahlungsart „Lastschrift“ fehlt', 'Im Auswahlfeld erscheint nur Kreditkarte und Rechnung.', 'Fehler', 'mittel', 'Neu', '2024-09-30 00:00:00', '2024-09-30 00:00:00'),
+  (213, 2, 3, NULL, 'App stürzt beim Teilen eines Termins ab', 'Nach dem Antippen von „Teilen“ schließt sich die App.', 'Fehler', 'kritisch', 'Neu', '2024-10-21 00:00:00', '2024-10-21 00:00:00'),
+  (214, 1, 1, NULL, 'Hilfe-Link führt zur Startseite', 'Der Link „Hilfe“ im Fußbereich öffnet die Startseite statt der Hilfe.', 'Fehler', 'niedrig', 'Neu', '2024-11-04 00:00:00', '2024-11-04 00:00:00'),
+  (215, 2, 4, NULL, 'Terminserie endet nach neun Terminen', 'Bei zehn gewünschten Terminen werden nur neun angelegt.', 'Fehler', 'hoch', 'Neu', '2024-11-26 00:00:00', '2024-11-26 00:00:00'),
+  (216, 1, 5, NULL, 'Adresse mit „ß“ wird als „ss“ gespeichert', 'Die Straße „Großer Weg“ erscheint als „Grosser Weg“.', 'Fehler', 'mittel', 'Neu', '2024-12-10 00:00:00', '2024-12-10 00:00:00'),
+  (217, 2, 2, NULL, 'Dunkler Text auf dunklem Grund', 'Im Nachtmodus ist die Terminliste kaum lesbar.', 'Fehler', 'mittel', 'Neu', '2025-01-15 00:00:00', '2025-01-15 00:00:00'),
+  (218, 1, 3, NULL, 'Newsletter-Abmeldung ohne Wirkung', 'Trotz Abmeldung kommt der Newsletter weiter.', 'Fehler', 'hoch', 'Neu', '2025-02-03 00:00:00', '2025-02-03 00:00:00'),
+  (219, 2, 1, NULL, 'Wochenansicht lädt sehr langsam', 'Bei mehr als 50 Terminen dauert das Laden etwa zehn Sekunden.', 'Fehler', 'mittel', 'Neu', '2025-02-24 00:00:00', '2025-02-24 00:00:00'),
+  (220, 1, 4, NULL, 'Dokumenten-Upload ohne Fehlermeldung', 'Bei zu großen Dateien passiert nach dem Klick nichts.', 'Fehler', 'mittel', 'Neu', '2025-03-12 00:00:00', '2025-03-12 00:00:00'),
+  (221, 2, 5, NULL, 'Teilnehmerliste zeigt Abmeldungen weiter an', 'Wer sich abgemeldet hat, steht weiter in der Liste.', 'Fehler', 'mittel', 'Neu', '2025-04-01 00:00:00', '2025-04-01 00:00:00'),
+  (222, 1, 2, NULL, 'Startseite zeigt falschen Namen', 'Nach dem Wechsel des Kontos steht noch der alte Name oben rechts.', 'Fehler', 'niedrig', 'Neu', '2025-04-22 00:00:00', '2025-04-22 00:00:00'),
+  (223, 2, 3, NULL, 'Widget zeigt nicht den nächsten Termin', 'Das Widget auf dem Startbildschirm zeigt einen Termin von gestern.', 'Fehler', 'mittel', 'Neu', '2025-05-14 00:00:00', '2025-05-14 00:00:00'),
+  (224, 1, 1, NULL, 'Rechnungsübersicht: Summe stimmt nicht', 'Die Summe unten links weicht um den Betrag der Versandkosten ab.', 'Fehler', 'hoch', 'Neu', '2025-06-02 00:00:00', '2025-06-02 00:00:00'),
+  (225, 2, 4, NULL, 'Termin lässt sich nicht in die Vergangenheit legen', 'Für die Nacherfassung wäre das nötig, es erscheint aber „Ungültiges Datum“.', 'Fehler', 'niedrig', 'Neu', '2025-06-25 00:00:00', '2025-06-25 00:00:00'),
+  (226, 1, 5, NULL, 'Zahlungsfrist wird falsch berechnet', 'Zahlungsziel „14 Tage“ ergibt ein Datum nach 15 Tagen.', 'Fehler', 'hoch', 'Neu', '2025-07-09 00:00:00', '2025-07-09 00:00:00'),
+  (227, 2, 2, NULL, 'iCal-Export ohne Uhrzeit', 'Die exportierten Termine erscheinen im Kalender ganztägig.', 'Fehler', 'mittel', 'Neu', '2025-07-30 00:00:00', '2025-07-30 00:00:00'),
+  (228, 1, 3, NULL, 'Kundenliste lässt sich nicht nach Name sortieren', 'Ein Klick auf die Spaltenüberschrift „Name“ passiert nichts.', 'Fehler', 'niedrig', 'Neu', '2025-08-18 00:00:00', '2025-08-18 00:00:00'),
+  (229, 2, 1, NULL, 'Offline-Modus löscht ungespeicherte Termine', 'Wenn die Verbindung abbricht, sind neu angelegte Termine weg.', 'Fehler', 'kritisch', 'Neu', '2025-09-05 00:00:00', '2025-09-05 00:00:00'),
+  (230, 1, 4, NULL, 'Registrierung: Pflichtfeld ohne Markierung', 'Das Feld „Telefon“ ist Pflicht, aber nicht als solches gekennzeichnet.', 'Fehler', 'niedrig', 'Neu', '2025-09-23 00:00:00', '2025-09-23 00:00:00'),
+  (231, 2, 5, NULL, 'Erinnerung kommt eine Stunde zu spät', 'Die Erinnerung trifft erst nach dem Beginn des Termins ein.', 'Fehler', 'hoch', 'Neu', '2025-10-10 00:00:00', '2025-10-10 00:00:00'),
+  (232, 1, 2, NULL, 'Passwort mit Sonderzeichen wird abgelehnt', 'Ein Passwort mit „;“ oder „\"“ wird ohne Begründung abgelehnt.', 'Fehler', 'mittel', 'Neu', '2025-10-29 00:00:00', '2025-10-29 00:00:00'),
+  (233, 2, 3, NULL, 'Farbe eines Termins lässt sich nicht ändern', 'Die Farbauswahl öffnet sich, speichert aber nichts.', 'Fehler', 'niedrig', 'Neu', '2025-11-17 00:00:00', '2025-11-17 00:00:00'),
+  (234, 1, 1, NULL, 'Profil: Telefonnummer verliert die Null', 'Aus „0211 123456“ wird „211 123456“.', 'Fehler', 'mittel', 'Neu', '2025-12-03 00:00:00', '2025-12-03 00:00:00'),
+  (235, 2, 4, NULL, 'Buchung bei vollem Kalender möglich', 'Termine lassen sich doppelt buchen, wenn zwei Personen gleichzeitig klicken.', 'Fehler', 'kritisch', 'Neu', '2025-12-21 00:00:00', '2025-12-21 00:00:00'),
+  (236, 1, 5, NULL, 'Benachrichtigungen lassen sich nicht abschalten', 'Der Schalter springt nach dem Speichern zurück.', 'Fehler', 'mittel', 'Neu', '2026-01-12 00:00:00', '2026-01-12 00:00:00'),
+  (237, 2, 2, NULL, 'Kalender startet immer im Januar', 'Beim Öffnen springt die Ansicht auf Januar, nicht auf den aktuellen Monat.', 'Fehler', 'mittel', 'Neu', '2026-02-02 00:00:00', '2026-02-02 00:00:00'),
+  (238, 1, 3, NULL, 'Rechnung: Anschrift ohne Hausnummer', 'Auf der PDF-Rechnung fehlt die Hausnummer, im Profil ist sie vorhanden.', 'Fehler', 'hoch', 'Neu', '2026-02-24 00:00:00', '2026-02-24 00:00:00'),
+  (239, 2, 1, NULL, 'Druckansicht der Terminliste ist leer', 'Beim Drucken erscheint nur die Kopfzeile, die Termine fehlen.', 'Fehler', 'niedrig', 'Neu', '2026-03-16 00:00:00', '2026-03-16 00:00:00'),
+  (240, 1, 4, NULL, 'Login-Seite: Eingabe verliert Fokus', 'Nach einem Tippfehler im Benutzernamen springt der Cursor nicht ins Feld zurück.', 'Fehler', 'niedrig', 'Neu', '2026-04-08 00:00:00', '2026-04-08 00:00:00');
