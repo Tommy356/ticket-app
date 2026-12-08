@@ -16,23 +16,37 @@ if ($kundeId < 1) {
 // AUFGABE (Tag 2, Teil C): Ersetze diese einfache Abfrage durch Deine Join-Abfrage mit
 // Projektname, Bearbeiter und der Anzahl öffentlicher Kommentare (siehe Arbeitsauftrag).
 // :kunde ist ein Platzhalter. Er wird unten sicher mit der Kunden-Nummer gefüllt.
-$sql = "SELECT t.id AS ticket_nr, t.titel, t.status
+$sql = "SELECT t.id AS ticket_nr,
+               p.name AS projekt,
+               t.titel,
+               t.typ,
+               t.schweregrad,
+               t.status,
+               DATE_FORMAT(t.erstellt_am, '%d.%m.%Y') AS erstellt_am,
+               b.name AS bearbeiter,
+               COUNT(k.id) AS oeffentliche_kommentare
         FROM ticket t
+        INNER JOIN projekt p ON t.projekt_id = p.id
+        LEFT JOIN benutzer b ON t.bearbeiter_id = b.id
+        LEFT JOIN kommentar k ON t.id = k.ticket_id AND k.intern = 0
         WHERE t.ersteller_id = :kunde
+        GROUP BY t.id, p.name, t.titel, t.typ, t.schweregrad,
+                 t.status, t.erstellt_am, b.name
         ORDER BY t.id";
 
-$stmt = db()->prepare($sql);
+        $stmt = db()->prepare($sql);
 $stmt->execute([':kunde' => $kundeId]);
 
 header('Content-Type: text/csv; charset=UTF-8');
 header('Content-Disposition: attachment; filename="kundenreport_' . $kundeId . '.csv"');
 
 $out = fopen('php://output', 'w');
-fwrite($out, "\xEF\xBB\xBF");                 // BOM: Excel erkennt damit UTF-8 (Umlaute)
+fwrite($out, "\xEF\xBB\xBF");
 $kopf = false;
+
 while ($zeile = $stmt->fetch()) {
     if (!$kopf) {
-        fputcsv($out, array_keys($zeile), ';', '"', '\\');   // Kopfzeile aus den Spaltennamen
+        fputcsv($out, array_keys($zeile), ';', '"', '\\');
         $kopf = true;
     }
     fputcsv($out, array_map(fn($w) => $w ?? '', $zeile), ';', '"', '\\');
