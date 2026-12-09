@@ -1,0 +1,44 @@
+-- ===========================================================================
+-- views.sql – Views der Ticket-App (Tag 3)
+-- ===========================================================================
+-- Eine View ist eine gespeicherte Abfrage, die man wie eine Tabelle abfragen kann.
+-- Voraussetzung: sql/reset.sql ist gelaufen. Danach diese Datei ausführen:
+--   SOURCE sql/views.sql;
+-- Weil reset.sql die ganze Datenbank löscht, verschwinden dabei auch die Views.
+-- Führe diese Datei nach jedem Reset erneut aus (oder nutze sql/alles.sql).
+-- Mit CREATE OR REPLACE VIEW darfst Du die Datei beliebig oft ausführen.
+-- ===========================================================================
+
+USE ticketsystem;
+
+-- AUFGABE 1: v_support_tickets – alle Tickets für den Support.
+-- Spalten (in dieser Reihenfolge): ticket_nr (= ticket.id), projekt (Name), titel, typ, schweregrad,
+--   status, ersteller (Name), bearbeiter (Name, auch wenn leer), erstellt_am, geaendert_am,
+--   kommentare (Anzahl aller Kommentare), davon_intern (Anzahl der internen Kommentare).
+-- Tipp: Die Anzahlen gehen mit einem Subselect in der SELECT-Liste (siehe Folie 14 und sql/subselects.sql).
+-- Prüfung: SELECT COUNT(*) FROM v_support_tickets;  -- 240
+--          SELECT SUM(kommentare), SUM(davon_intern) FROM v_support_tickets;  -- 337 und 118
+
+
+-- AUFGABE 2: v_entwicklung_tickets – bestätigte und laufende Tickets für die Entwicklung.
+-- Spalten: ticket_nr, projekt, titel, beschreibung, typ, schweregrad, status, bearbeiter,
+--   erstellt_am, geaendert_am, kommentare (Anzahl aller Kommentare).
+-- Nur Tickets mit Status 'Bestätigt' oder 'In Arbeit'.
+-- Prüfung: SELECT COUNT(*) FROM v_entwicklung_tickets;  -- 47
+
+
+-- AUFGABE 3: v_kunde_tickets – die eigenen Tickets eines Kunden, ohne interne Kommentare.
+-- Spalten: ticket_nr, projekt, titel, typ, schweregrad, status, bearbeiter, erstellt_am,
+--   kommentare (Anzahl der ÖFFENTLICHEN Kommentare, also intern = 0).
+-- Nur die Tickets, deren Ersteller zum angemeldeten Datenbankkonto passt:
+--   benutzer.db_konto muss gleich SUBSTRING_INDEX(USER(), '@', 1) sein.
+--   USER() liefert z. B. u_kunde_1@localhost, SUBSTRING_INDEX(..., '@', 1) davon den Teil vor dem @.
+-- Dafür brauchst Du in der View den Ersteller als eigenen Join auf benutzer (zweiter Alias neben dem Bearbeiter).
+-- Prüfung erst nach sql/rechte.sql, mit dem Konto des Kunden (siehe Arbeitsauftrag):
+--   als u_kunde_1: 64 Zeilen, als u_kunde_2: 67, als u_kunde_3: 94.
+--   Als root siehst Du in dieser View 0 Zeilen, weil root zu keinem Kunden gehört. Das ist richtig.
+
+
+-- ZUSATZ (für Schnelle): v_kunde_kommentare – die öffentlichen Kommentare der eigenen Tickets.
+-- Spalten: ticket_nr, autor (Name), text, erstellt_am. Gleiche Regel wie in v_kunde_tickets.
+-- Denke daran, dem Kundenkonto dafür in sql/rechte.sql das SELECT-Recht zu geben.

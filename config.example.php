@@ -12,4 +12,7 @@ return [
     'user'    => 'root',
     'pass'    => '',
     'charset' => 'utf8mb4',
+    // Ab Tag 3: Kennwort der Datenbankkonten u_kunde_1, u_support usw. (siehe sql/rechte.sql).
+    // Das ist ein Testwert nur für den lokalen Kurs. Echte Kennwörter gehören nie in ein Repository.
+    'konto_passwort' => 'kurs_pw',
 ];

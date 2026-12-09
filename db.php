@@ -36,6 +36,22 @@ function db(): PDO
     return $pdo;
 }
 
+/**
+ * Öffnet eine Verbindung mit einem bestimmten Datenbankkonto (ab Tag 3).
+ * Jede Rolle der Ticket-App hat ihr eigenes Konto mit eigenen Rechten (siehe sql/rechte.sql).
+ * Das Kennwort der Kurskonten steht in config.php unter 'konto_passwort' (Standard: kurs_pw).
+ */
+function db_konto(string $konto): PDO
+{
+    $c = config();
+    $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=%s', $c['host'], $c['port'], $c['dbname'], $c['charset']);
+    return new PDO($dsn, $konto, $c['konto_passwort'] ?? 'kurs_pw', [
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES   => false,
+    ]);
+}
+
 /** Macht Text für die Ausgabe im Browser unschädlich (Escaping). */
 function h(?string $text): string
 {

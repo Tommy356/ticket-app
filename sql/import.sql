@@ -1,13 +1,14 @@
 -- ===========================================================================
--- import.sql – Datenimport von Tag 2
+-- import.sql – Datenimport von Tag 2 (Musterlösung M2)
 -- ===========================================================================
 -- Voraussetzung: sql/reset.sql ist gelaufen (die Datenbank ticketsystem existiert).
 -- Starte mysql im Projektordner (nicht in sql/), sonst finden die relativen
 -- Pfade zu den CSV-Dateien nichts. Dann:
 --   SOURCE sql/import.sql;
 --
--- ACHTUNG: Läuft diese Datei zweimal, stehen die Daten doppelt in den Tabellen.
--- Vor einem neuen Versuch immer erst sql/reset.sql ausführen.
+-- ACHTUNG: Seit Tag 3 enthält sql/reset.sql das Ergebnis dieses Imports bereits (TEIL 4).
+-- Führe diese Datei deshalb NICHT zusätzlich nach reset.sql aus, sonst stehen die Daten doppelt da.
+-- Sie bleibt als Muster für den Import im Repository. Läuft sie zweimal, hilft nur ein neuer Reset.
 -- ===========================================================================
 
 SET NAMES utf8mb4;
@@ -19,7 +20,10 @@ USE ticketsystem;
 -- Sonderzeichen stehen in Anführungszeichen. Spalten: projekt_id; titel; erwartetes_ergebnis
 -- ---------------------------------------------------------------------------
 
--- AUFGABE A: LOAD DATA LOCAL INFILE ... (siehe Arbeitsauftrag, Aufgabe 2)
+-- Lösung zu Aufgabe A:
+LOAD DATA LOCAL INFILE 'daten/testfaelle.csv' INTO TABLE testfall CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ';' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n' IGNORE 1 LINES
+(projekt_id, titel, erwartetes_ergebnis);
 
 
 -- Prüfung: Zeilen in der Tabelle = Zeilen der Datei ohne Kopfzeile (25)
@@ -33,19 +37,35 @@ USE ticketsystem;
 -- Spalten der Datei: projekt; melder; titel; beschreibung; schweregrad; gemeldet_am
 -- ---------------------------------------------------------------------------
 
--- AUFGABE B1: Zwischentabelle import_altfehler anlegen (sechs Textspalten)
+-- Lösung zu Aufgabe B1:
+DROP TABLE IF EXISTS import_altfehler;
+CREATE TABLE import_altfehler (
+  projekt VARCHAR(100), melder VARCHAR(100), titel VARCHAR(200),
+  beschreibung TEXT, schweregrad VARCHAR(20), gemeldet_am VARCHAR(20)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
--- AUFGABE B2: CSV in die Zwischentabelle laden
+-- Lösung zu Aufgabe B2:
+LOAD DATA LOCAL INFILE 'daten/altfehler.csv' INTO TABLE import_altfehler CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ';' OPTIONALLY ENCLOSED BY '"' LINES TERMINATED BY '\n' IGNORE 1 LINES;
 
 
 -- AUFGABE B3: Daten mit INSERT ... SELECT in die Tabelle ticket übernehmen.
 -- Regeln: typ = 'Fehler', status = 'Neu', ein leerer schweregrad wird 'mittel',
 -- gemeldet_am (TT.MM.JJJJ) wird zu erstellt_am, projekt und melder werden über
 -- ihren Namen den IDs in projekt und benutzer zugeordnet.
+-- Lösung zu Aufgabe B3:
+INSERT INTO ticket (projekt_id, ersteller_id, titel, beschreibung, typ, schweregrad, status, erstellt_am)
+SELECT p.id, b.id, i.titel, i.beschreibung, 'Fehler',
+       COALESCE(NULLIF(i.schweregrad, ''), 'mittel'), 'Neu',
+       STR_TO_DATE(i.gemeldet_am, '%d.%m.%Y')
+FROM import_altfehler i
+JOIN projekt p ON p.name = i.projekt
+JOIN benutzer b ON b.name = i.melder;
 
 
--- AUFGABE B4: Zwischentabelle wieder löschen
+-- Lösung zu Aufgabe B4:
+DROP TABLE import_altfehler;
 
 
 -- Prüfung: 40 neue Tickets, insgesamt 240
