@@ -17,9 +17,9 @@ require __DIR__ . '/db.php';
 // Der Administrator liest wie der Support die Ansicht v_support_tickets.
 $viewJeRolle = [
     'Kunde' => 'v_kunde_tickets',
-    // 'Support'     => ...,
-    // 'Entwicklung' => ...,
-    // 'Admin'       => ...,
+    'Support' => 'v_support_tickets',
+    'Entwicklung' => 'v_entwicklung_tickets',
+    'Admin' => 'v_support_tickets',
 ];
 
 $fehler   = null;
@@ -46,7 +46,10 @@ try {
         //   - $gesamt : Zahl der Zeilen der View (SELECT COUNT(*) FROM <view>, mit fetchColumn())
         //   - $zeilen : die neuesten 50 Tickets (ORDER BY ticket_nr DESC LIMIT 50, mit fetchAll())
         // Tipp: Mit $konto->query("SELECT ... FROM $view ...") und den Funktionen aus kundenreport.php.
-    }
+    $view = $viewJeRolle[$benutzer['rolle']];
+$konto = db_konto($benutzer['db_konto']);
+$gesamt = (int) $konto->query("SELECT COUNT(*) FROM $view")->fetchColumn();
+$zeilen = $konto->query("SELECT * FROM $view ORDER BY ticket_nr DESC LIMIT 50")->fetchAll();}
 } catch (Throwable $e) {
     $fehler = $e->getMessage();
 }
