@@ -3,23 +3,23 @@ declare(strict_types=1);
 require __DIR__ . '/db.php';
 
 /**
- * Ticketliste je Rolle (Tag 3).
- * Aufruf: http://localhost/TicketSystem/liste.php  (Benutzer oben auswählen)
+- Ticketliste je Rolle (Tag 3).
+- Aufruf: http://localhost/TicketSystem/liste.php  (Benutzer oben auswählen)
  *
- * Ablauf:
- * 1. Die Benutzerliste holen wir mit der Verwaltungsverbindung (db()), das ist unsere "Anmeldung" ohne Passwort.
- * 2. Mit dem Datenbankkonto des gewählten Benutzers (db_konto) öffnen wir eine zweite Verbindung.
- * 3. Über diese Verbindung lesen wir nur die View der Rolle. Alles Weitere regelt die Datenbank.
+- Ablauf:
+- 1. Die Benutzerliste holen wir mit der Verwaltungsverbindung (db()), das ist unsere "Anmeldung" ohne Passwort.
+- 2. Mit dem Datenbankkonto des gewählten Benutzers (db_konto) öffnen wir eine zweite Verbindung.
+- 3. Über diese Verbindung lesen wir nur die View der Rolle. Alles Weitere regelt die Datenbank.
  */
 
 // AUFGABE 1: Welche View gehört zu welcher Rolle? Die Namen stehen fest im Programm,
 // nie aus der Adresszeile. Ergänze die drei fehlenden Zeilen (Kunde ist als Beispiel fertig).
 // Der Administrator liest wie der Support die Ansicht v_support_tickets.
 $viewJeRolle = [
-    'Kunde' => 'v_kunde_tickets',
-    // 'Support'     => ...,
-    // 'Entwicklung' => ...,
-    // 'Admin'       => ...,
+    'Kunde'       => 'v_kunde_tickets',
+    'Support'     => 'v_support_tickets',
+    'Entwicklung' => 'v_entwicklung_tickets',
+    'Admin'       => 'v_support_tickets',
 ];
 
 $fehler   = null;
@@ -46,6 +46,20 @@ try {
         //   - $gesamt : Zahl der Zeilen der View (SELECT COUNT(*) FROM <view>, mit fetchColumn())
         //   - $zeilen : die neuesten 50 Tickets (ORDER BY ticket_nr DESC LIMIT 50, mit fetchAll())
         // Tipp: Mit $konto->query("SELECT ... FROM $view ...") und den Funktionen aus kundenreport.php.
+        $rolle = (string) ($benutzer['rolle'] ?? '');
+        if (!isset($viewJeRolle[$rolle])) {
+            throw new RuntimeException('Keine View für die Rolle "' . $rolle . '" hinterlegt.');
+        }
+
+        $view   = $viewJeRolle[$rolle];
+        $dbKonto = (string) ($benutzer['db_konto'] ?? '');
+        if ($dbKonto === '') {
+            throw new RuntimeException('Für diesen Benutzer ist kein Datenbankkonto (db_konto) hinterlegt.');
+        }
+
+        $konto  = db_konto($dbKonto);
+        $gesamt = (int) $konto->query("SELECT COUNT(*) FROM {$view}")->fetchColumn();
+        $zeilen = $konto->query("SELECT * FROM {$view} ORDER BY ticket_nr DESC LIMIT 50")->fetchAll();
     }
 } catch (Throwable $e) {
     $fehler = $e->getMessage();
@@ -62,7 +76,7 @@ try {
         table { border-collapse: collapse; margin-top: 1rem; }
         th, td { border: 1px solid #ccc; padding: .3rem .6rem; text-align: left; font-size: .9rem; }
         th { background: #f2f2f2; }
-        .fehler { background: #fdecea; border: 1px solid #f5b5ae; padding: .6rem .8rem; margin-top: 1rem; }
+        .fehler { background: #fdecea; border: 1px solid #f5b5ae; padding: .6rem .8rem; margin-top: .1rem; }
         .hinweis { color: #555; }
     </style>
 </head>
