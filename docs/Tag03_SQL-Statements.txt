@@ -1,0 +1,167 @@
+Tag 03 - SQL-Statements aus der Präsentation
+Zum Kopieren und Einfügen ins Terminal bzw. in den mysql-Client.
+Folie 28 (PHP-Code) ist bewusst nicht enthalten.
+
+Folie 05 - Musterlösung M2: Import
+------------------------------------------------------------
+LOAD DATA LOCAL INFILE 'daten/testfaelle.csv'
+INTO TABLE testfall CHARACTER SET utf8mb4
+FIELDS TERMINATED BY ';' OPTIONALLY ENCLOSED BY '"'
+LINES TERMINATED BY '\n' IGNORE 1 LINES
+(projekt_id, titel, erwartetes_ergebnis);
+
+-- Altfehler: erst in import_altfehler laden,
+INSERT INTO ticket (projekt_id, ersteller_id, titel,
+  beschreibung, typ, schweregrad, status, erstellt_am)
+SELECT p.id, b.id, i.titel, i.beschreibung, 'Fehler',
+  COALESCE(NULLIF(i.schweregrad, ''), 'mittel'), 'Neu',
+  STR_TO_DATE(i.gemeldet_am, '%d.%m.%Y')
+FROM import_altfehler i
+JOIN projekt p ON p.name = i.projekt
+JOIN benutzer b ON b.name = i.melder;
+
+
+Folie 06 - Musterlösung M2: Joins und Kundenreport
+------------------------------------------------------------
+-- Tickets ohne Kommentar: 76 Zeilen
+SELECT t.id, t.titel
+FROM ticket t
+LEFT JOIN kommentar k ON k.ticket_id = t.id
+WHERE k.id IS NULL;
+
+-- Offene Tickets je Bearbeiter
+SELECT b.name, COUNT(*) AS offen
+FROM ticket t JOIN benutzer b ON b.id = t.bearbeiter_id
+WHERE t.status NOT IN ('Geschlossen', 'Abgelehnt')
+GROUP BY b.name ORDER BY offen DESC, b.name;
+
+
+Folie 10 - Subselect mit einem Wert
+------------------------------------------------------------
+SELECT t.id, t.titel,
+       DATEDIFF(t.geaendert_am, t.erstellt_am) AS tage
+FROM ticket t
+WHERE t.status = 'Geschlossen'
+  AND DATEDIFF(t.geaendert_am, t.erstellt_am) >
+      (SELECT AVG(DATEDIFF(geaendert_am, erstellt_am))
+       FROM ticket WHERE status = 'Geschlossen')
+ORDER BY tage DESC, t.id;
+
+
+Folie 11 - IN: Subselect mit einer Liste
+------------------------------------------------------------
+SELECT b.id, b.name
+FROM benutzer b
+WHERE b.id IN (SELECT t.ersteller_id
+               FROM ticket t
+               WHERE t.schweregrad = 'kritisch')
+ORDER BY b.id;
+
+
+Folie 12 - EXISTS und NOT EXISTS
+------------------------------------------------------------
+-- Tickets ohne Kommentar
+SELECT t.id, t.titel
+FROM ticket t
+WHERE NOT EXISTS (SELECT 1
+                  FROM kommentar k
+                  WHERE k.ticket_id = t.id)
+ORDER BY t.id;
+
+
+Folie 13 - Die NULL-Falle bei NOT IN
+------------------------------------------------------------
+-- Benutzer, die noch nie ein Ticket bearbeitet haben
+SELECT b.id, b.name FROM benutzer b
+WHERE NOT EXISTS (SELECT 1 FROM ticket t
+                  WHERE t.bearbeiter_id = b.id);
+-- 6 Zeilen
+
+SELECT b.id, b.name FROM benutzer b
+WHERE b.id NOT IN (SELECT t.bearbeiter_id
+                   FROM ticket t);
+-- 0 Zeilen!
+
+
+Folie 14 - Subselect in der SELECT-Liste
+------------------------------------------------------------
+SELECT b.name,
+       (SELECT COUNT(*)
+        FROM kommentar k
+        WHERE k.benutzer_id = b.id
+          AND k.intern = 1) AS intern
+FROM benutzer b
+WHERE b.rolle = 'Support'
+ORDER BY b.name;
+
+
+Folie 15 - Subselect in FROM: abgeleitete Tabelle
+------------------------------------------------------------
+SELECT z.ticket_id, z.anzahl
+FROM (SELECT ticket_id, COUNT(*) AS anzahl
+      FROM kommentar
+      GROUP BY ticket_id) z
+WHERE z.anzahl > (SELECT AVG(y.anzahl)
+                 FROM (SELECT COUNT(*) AS anzahl
+                       FROM kommentar
+                       GROUP BY ticket_id) y)
+ORDER BY z.anzahl DESC, z.ticket_id;
+
+
+Folie 20 - Views anlegen, ändern, löschen
+------------------------------------------------------------
+CREATE OR REPLACE VIEW v_neue_tickets AS
+SELECT id AS ticket_nr, titel, status, erstellt_am
+FROM ticket
+WHERE status = 'Neu';
+
+SELECT * FROM v_neue_tickets LIMIT 5;
+
+DROP VIEW v_neue_tickets;
+
+
+Folie 21 - Die drei Views der Ticket-App
+------------------------------------------------------------
+CREATE OR REPLACE VIEW v_kunde_tickets AS
+SELECT t.id AS ticket_nr, p.name AS projekt, t.titel,
+       t.typ, t.schweregrad, t.status,
+       bearb.name AS bearbeiter, t.erstellt_am,
+       (SELECT COUNT(*) FROM kommentar k
+        WHERE k.ticket_id = t.id
+          AND k.intern = 0) AS kommentare
+FROM ticket t
+JOIN projekt p ON p.id = t.projekt_id
+JOIN benutzer ersteller ON ersteller.id = t.ersteller_id
+LEFT JOIN benutzer bearb ON bearb.id = t.bearbeiter_id
+WHERE ersteller.db_konto =
+      SUBSTRING_INDEX(USER(), '@', 1);
+
+
+Folie 24 - CREATE USER und GRANT
+------------------------------------------------------------
+CREATE USER 'u_kunde_1'@'localhost'
+       IDENTIFIED BY 'kurs_pw';
+
+GRANT SELECT ON ticketsystem.v_kunde_tickets
+      TO 'u_kunde_1'@'localhost';
+
+CREATE USER 'u_admin'@'localhost'
+       IDENTIFIED BY 'kurs_pw';
+
+GRANT ALL PRIVILEGES ON ticketsystem.*
+      TO 'u_admin'@'localhost';
+
+
+Folie 25 - SHOW GRANTS und Test als Kunde
+------------------------------------------------------------
+-- Als root:
+SHOW GRANTS FOR 'u_kunde_1'@'localhost';
+
+-- Im Terminal (nicht im mysql-Client) als Kunde anmelden:
+mysql -u u_kunde_1 -pkurs_pw ticketsystem
+
+-- Danach im mysql-Client:
+SELECT COUNT(*) FROM v_kunde_tickets;   -- 64
+SELECT * FROM ticket;       -- ERROR 1142 denied
+SELECT * FROM v_support_tickets;  -- ERROR 1142
+
