@@ -1,6 +1,13 @@
 {
   "version": "2.0.0",
   "tasks": [
+   {
+      "label": "DB: CLI starten",
+      "type": "shell",
+      "command": "/C:\\xampp\\mysql\\bin\\mysql.exe -u root",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
     {
       "label": "DB: alles neu aufbauen",
       "type": "shell",
