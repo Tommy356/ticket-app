@@ -4,7 +4,7 @@ config.php
 # Betriebssystem und Editor
 .DS_Store
 Thumbs.db
-.vscode/
+# .vscode/
 .idea/
 
 # Protokolle und Sicherungen
