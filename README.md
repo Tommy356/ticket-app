@@ -62,7 +62,7 @@ Sieht du statt der Liste eine Fehlermeldung, hilft die Setup-Prüfung unter `htt
 SOURCE sql/rechte.sql;
 ```
 
-Danach die Seite neu laden. Funktioniert nur ein Benutzer (zum Beispiel Lena Brandt), fehlen die übrigen Konten. Mit `SOURCE sql/alles.sql;` baust du zugleich Datenbank, Views und Konten neu auf.
+Danach die Seite neu laden. Funktioniert nur ein Benutzer (zum Beispiel Lena Brandt), fehlen die übrigen Konten. Mit `SOURCE sql/alles.sql;` baust du zugleich **Datenbank, Views und Konten** neu auf.
 
 ## Aufgabe Tag 4
 
