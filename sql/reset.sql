@@ -9,7 +9,8 @@
 --   mysql -u root
 --   SOURCE sql/reset.sql;
 --
--- Stand Tag 03: Musterlösung M2. Das sind die Tabellen von Tag 1 (M1), die Tabelle testfall,
+-- Stand Tag 04: Datenbank unverändert gegenüber Tag 03 (Musterlösung M2). An Tag 4 kommt keine neue Tabelle dazu.
+-- Zur Erinnerung, Stand Tag 03: Musterlösung M2. Das sind die Tabellen von Tag 1 (M1), die Tabelle testfall,
 -- der größere Datenbestand (200 Tickets) und das Ergebnis des Imports von Tag 2
 -- (25 Testfälle, 40 Altfehler als Tickets 201 bis 240, siehe TEIL 4).
 -- Neu an Tag 3: die Spalte benutzer.db_konto (zu welchem Datenbankkonto gehört wer).

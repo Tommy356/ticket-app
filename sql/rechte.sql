@@ -15,6 +15,20 @@
 -- Tipp: zuerst DROP USER IF EXISTS ..., dann CREATE USER ... IDENTIFIED BY '...';
 -- Die Konten stehen auch in der Spalte benutzer.db_konto (siehe docs/ER-Modell.md).
 
+DROP USER IF EXISTS 'u_kunde_1'@'localhost';
+DROP USER IF EXISTS 'u_kunde_2'@'localhost';
+DROP USER IF EXISTS 'u_kunde_3'@'localhost';
+DROP USER IF EXISTS 'u_support'@'localhost';
+DROP USER IF EXISTS 'u_entwicklung'@'localhost';
+DROP USER IF EXISTS 'u_admin'@'localhost';
+
+CREATE USER 'u_kunde_1'@'localhost' IDENTIFIED BY 'kurs_pw';
+CREATE USER 'u_kunde_2'@'localhost' IDENTIFIED BY 'kurs_pw';
+CREATE USER 'u_kunde_3'@'localhost' IDENTIFIED BY 'kurs_pw';
+CREATE USER 'u_support'@'localhost' IDENTIFIED BY 'kurs_pw';
+CREATE USER 'u_entwicklung'@'localhost' IDENTIFIED BY 'kurs_pw';
+CREATE USER 'u_admin'@'localhost' IDENTIFIED BY 'kurs_pw';
+
 
 -- AUFGABE 2: Vergib die Rechte.
 --   u_kunde_1, u_kunde_2, u_kunde_3 : nur SELECT auf v_kunde_tickets
@@ -23,6 +37,13 @@
 --   u_admin                         : alle Rechte auf alle Objekte der Datenbank ticketsystem
 -- Tipp: GRANT SELECT ON ticketsystem.v_kunde_tickets TO 'u_kunde_1'@'localhost';
 --       GRANT ALL PRIVILEGES ON ticketsystem.* TO 'u_admin'@'localhost';
+
+GRANT SELECT ON ticketsystem.v_kunde_tickets TO 'u_kunde_1'@'localhost';
+GRANT SELECT ON ticketsystem.v_kunde_tickets TO 'u_kunde_2'@'localhost';
+GRANT SELECT ON ticketsystem.v_kunde_tickets TO 'u_kunde_3'@'localhost';
+GRANT SELECT ON ticketsystem.v_support_tickets TO 'u_support'@'localhost';
+GRANT SELECT ON ticketsystem.v_entwicklung_tickets TO 'u_entwicklung'@'localhost';
+GRANT ALL PRIVILEGES ON ticketsystem.* TO 'u_admin'@'localhost';
 
 
 -- AUFGABE 3: Prüfe mit SHOW GRANTS FOR 'u_kunde_1'@'localhost'; was das Konto darf.

@@ -1,6 +1,7 @@
-# ER-Modell der Ticket-App (Stand Tag 3)
+# ER-Modell der Ticket-App (Stand Tag 4)
 
 Das Modell startet bewusst klein und wächst mit dem Kurs. Am Tag 1 legst du vier Tabellen an, an Tag 2 kommt `testfall` dazu, an Tag 3 die Spalte `benutzer.db_konto` und drei Views.
+An Tag 4 kommt keine neue Tabelle dazu: Dort geht es um Transaktionen (die Übungstabelle `uebung_konto` gehört nicht zum Modell).
 Die Tabellen `statushistorie` und `audit_log` (Tag 5) folgen später.
 
 ## Diagramm

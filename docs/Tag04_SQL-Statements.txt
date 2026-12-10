@@ -1,0 +1,153 @@
+Tag 04 - SQL-Statements aus der Präsentation
+Zum Kopieren und Einfügen in die mysql-Konsole (nicht in phpMyAdmin: Dort hält die Verbindung nicht zwischen zwei Eingaben).
+Folien 17 und 18 laufen in zwei getrennten Terminalfenstern (Fenster A und Fenster B).
+Die Übungstabelle uebung_konto legt sql/transaktionen.sql an (TEIL 1).
+Nicht enthalten: Folie 1 und 9 (nur Schema, kein lauffähiger Code) sowie Folie 24 und 26 (PHP-Code).
+
+
+Folie 05 - Musterlösung M3: Subselects
+------------------------------------------------------------
+-- 4: Benutzer, die noch nie ein Ticket bearbeitet haben
+SELECT b.id, b.name FROM benutzer b
+WHERE NOT EXISTS (SELECT 1 FROM ticket t
+                  WHERE t.bearbeiter_id = b.id);
+
+-- 6: Tickets mit mehr Kommentaren als der Schnitt
+SELECT t.id, t.titel, k.anzahl
+FROM ticket t JOIN (SELECT ticket_id, COUNT(*) AS anzahl
+                   FROM kommentar GROUP BY ticket_id) k
+  ON k.ticket_id = t.id
+WHERE k.anzahl > (SELECT AVG(anzahl) FROM (SELECT COUNT(*) AS anzahl
+                  FROM kommentar GROUP BY ticket_id) x);
+
+
+Folie 06 - Musterlösung M3: Views und Rechte
+------------------------------------------------------------
+CREATE OR REPLACE VIEW v_kunde_tickets AS
+SELECT t.id, t.titel, t.status, t.erstellt_am
+FROM ticket t
+JOIN benutzer ersteller ON ersteller.id = t.ersteller_id
+WHERE ersteller.db_konto = SUBSTRING_INDEX(USER(), '@', 1);
+
+CREATE USER 'u_kunde_1'@'localhost' IDENTIFIED BY 'kurs_pw';
+GRANT SELECT ON ticketsystem.v_kunde_tickets
+  TO 'u_kunde_1'@'localhost';
+
+
+Folie 11 - START TRANSACTION, COMMIT, ROLLBACK
+------------------------------------------------------------
+START TRANSACTION;
+UPDATE uebung_konto SET stand = stand - 100
+ WHERE inhaber = 'Anna';
+UPDATE uebung_konto SET stand = stand + 100
+ WHERE inhaber = 'Ben';
+SELECT inhaber, stand FROM uebung_konto;
+-- Anna 400, Ben 300 (nur in dieser Sitzung)
+ROLLBACK;   -- oder COMMIT;
+
+
+Folie 12 - autocommit: Jeder Befehl für sich
+------------------------------------------------------------
+SELECT @@autocommit;       -- 1
+
+UPDATE uebung_konto SET stand = stand - 50
+ WHERE inhaber = 'Anna';
+ROLLBACK;                 -- wirkungslos
+SELECT stand FROM uebung_konto
+ WHERE inhaber = 'Anna';   -- 350
+
+
+Folie 14 - SAVEPOINT: Zwischenstände merken
+------------------------------------------------------------
+START TRANSACTION;
+UPDATE uebung_konto SET stand = 0
+ WHERE inhaber = 'Anna';
+SAVEPOINT nach_anna;
+UPDATE uebung_konto SET stand = 0
+ WHERE inhaber = 'Ben';
+ROLLBACK TO SAVEPOINT nach_anna;
+-- Anna 0, Ben unverändert
+ROLLBACK;   -- alles weg
+
+
+Folie 15 - Fehler in der Transaktion
+------------------------------------------------------------
+START TRANSACTION;
+UPDATE ticket SET status = 'Gefixt' WHERE id = 9;
+INSERT INTO kommentar
+  (ticket_id, benutzer_id, text, intern)
+VALUES (9, 999, 'Fehler behoben.', 1);
+-- ERROR 1452: foreign key constraint fails
+SELECT status FROM ticket WHERE id = 9;
+-- Gefixt (der UPDATE gilt noch!)
+ROLLBACK;
+
+
+Folie 17 - Zwei Sitzungen, ein Ticket (Fenster A)
+------------------------------------------------------------
+START TRANSACTION;
+SELECT status, bearbeiter_id
+  FROM ticket WHERE id = 6;
+-- Bestätigt, NULL: frei
+
+UPDATE ticket
+  SET bearbeiter_id = 6,
+      status = 'In Arbeit'
+ WHERE id = 6;
+COMMIT;
+
+
+Folie 17 - Zwei Sitzungen, ein Ticket (Fenster B)
+------------------------------------------------------------
+START TRANSACTION;
+SELECT status, bearbeiter_id
+  FROM ticket WHERE id = 6;
+-- Bestätigt, NULL: frei (auch hier)
+
+UPDATE ticket
+  SET bearbeiter_id = 7,
+      status = 'In Arbeit'
+ WHERE id = 6;
+COMMIT;
+
+
+Folie 18 - Sperren mit SELECT ... FOR UPDATE (Fenster A)
+------------------------------------------------------------
+START TRANSACTION;
+SELECT status, bearbeiter_id
+  FROM ticket WHERE id = 6
+  FOR UPDATE;
+-- Zeile gesperrt
+
+UPDATE ticket
+  SET bearbeiter_id = 6,
+      status = 'In Arbeit'
+ WHERE id = 6;
+COMMIT;   -- Sperre weg
+
+
+Folie 18 - Sperren mit SELECT ... FOR UPDATE (Fenster B)
+------------------------------------------------------------
+START TRANSACTION;
+SELECT status, bearbeiter_id
+  FROM ticket WHERE id = 6
+  FOR UPDATE;
+-- ... B wartet ...
+
+-- nach As COMMIT:
+-- In Arbeit, Bearbeiter 6
+-- Ticket vergeben!
+ROLLBACK;
+
+
+Folie 20 - Bedingtes UPDATE: Prüfen und Schreiben in einem
+------------------------------------------------------------
+UPDATE ticket
+   SET bearbeiter_id = 6,
+       status = 'In Arbeit'
+ WHERE id = 6
+   AND bearbeiter_id IS NULL
+   AND status = 'Bestätigt';
+
+SELECT ROW_COUNT();   -- 1 oder 0
+

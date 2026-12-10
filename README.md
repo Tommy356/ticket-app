@@ -44,22 +44,23 @@ SOURCE sql/reset.sql;
 
 Alternativ importierst du die Datei in phpMyAdmin (`http://localhost/phpmyadmin`) über „Importieren“.
 
-## Aufgabe Tag 3
+## Aufgabe Tag 4
 
-Stand heute: `sql/reset.sql` enthält die Musterlösung M2. Das sind die Tabellen, die Tabelle `testfall`, 240 Tickets (200 plus die 40 importierten Altfehler) und die 25 Testfälle. Neu ist die Spalte `benutzer.db_konto`.
-Die Dateien `sql/import.sql`, `sql/auswertungen.sql` und `kundenreport.php` zeigen jetzt die Musterlösung von Tag 2.
+Stand heute: Die Dateien `sql/subselects.sql`, `sql/views.sql`, `sql/rechte.sql` und `liste.php` enthalten jetzt die Musterlösung M3 von Tag 3. `sql/reset.sql` ist unverändert.
+Neu sind `sql/transaktionen.sql`, `aktionen.php` und `test_status.php` sowie ein Knopf-Gerüst in `liste.php`.
 
-1. `git switch main`, `git pull`, dann `sql/reset.sql` ausführen. **Nicht** zusätzlich `sql/import.sql` ausführen, sonst stehen die Daten doppelt da.
-2. Öffne `config.example.php`, kopiere die Zeile `'konto_passwort' => 'kurs_pw'` in Deine `config.php`. (Ohne diese Zeile nimmt `db.php` den gleichen Wert als Standard.)
-3. `sql/subselects.sql`: sieben Aufgaben mit Subselects. Die erwarteten Ergebnisse stehen dabei.
-4. `sql/views.sql`: die drei Views `v_support_tickets`, `v_entwicklung_tickets` und `v_kunde_tickets`.
-5. `sql/rechte.sql`: sechs Datenbankkonten mit minimalen Rechten. Führe diese Datei als `root` aus.
-6. `liste.php`: Ticketliste mit Benutzerwahl. Es fehlen zwei Stellen (AUFGABE 1 und 2 in der Datei).
-7. Eigener Branch: `git switch -c vorname-tag03`, freiwillig bis 17:00 Uhr hochladen.
+1. `git switch main`, `git pull`, dann `SOURCE sql/alles.sql;` in der `mysql`-Konsole (baut Datenbank, Views und Konten neu auf).
+2. `sql/transaktionen.sql`, TEIL 1 ausführen (Übungstabelle `uebung_konto`), dann TEIL 2 und TEIL 3 von Hand in der `mysql`-Konsole: Transaktionen, `ROLLBACK`, `COMMIT`, `SAVEPOINT`, atomarer Statuswechsel. **Nicht in phpMyAdmin**, dort hält die Verbindung nicht zwischen zwei Eingaben.
+3. `sql/transaktionen.sql`, TEIL 4: zwei Konsolenfenster A und B, dasselbe Ticket gleichzeitig übernehmen: ohne Sperre, mit `SELECT ... FOR UPDATE`, mit bedingtem `UPDATE`.
+4. `aktionen.php`: die Funktion `ticket_uebernehmen()` bauen (AUFGABE 1 bis 3 in der Datei).
+5. `liste.php`: die Übernehmen-Aktion einbauen (AUFGABE 4 und 5 in der Datei). Als Paul Schmitt (Entwicklung) erscheint dann bei bestätigten Tickets ein Knopf „Übernehmen“.
+6. Eigener Branch: `git switch -c vorname-tag04`, freiwillig bis 17:00 Uhr hochladen.
 
-**Geschafft, wenn:** `http://localhost/TicketSystem/liste.php` für Lena Brandt 64 Tickets zeigt, für Sofia Klein 94, für Jonas Maier (Support) 240 und für Paul Schmitt (Entwicklung) 47. Das Konto `u_kunde_1` darf die Tabelle `ticket` nicht lesen.
+**Geschafft, wenn:** Der Knopf ein Ticket für Paul Schmitt übernimmt (Status „In Arbeit“, Bearbeiter Paul Schmitt, ein interner Kommentar „Ticket übernommen.“), ein zweiter Klick auf dasselbe Ticket durch Nina Roth eine Meldung statt einer Änderung liefert und der Zwei-Fenster-Test das erwartete Ergebnis zeigt (bei `FOR UPDATE` wartet B und sieht danach den neuen Stand).
 
-**Reihenfolge nach jedem Reset:** `reset.sql`, dann `views.sql`, dann `rechte.sql`. Mit `SOURCE sql/alles.sql;` geht das in einem Zug (nur in der `mysql`-Konsole, nicht in phpMyAdmin).
+**Reihenfolge nach jedem Reset:** `SOURCE sql/alles.sql;` baut alles in einem Zug auf (nur in der `mysql`-Konsole).
+
+Hinweis: Die Datenbank-Konten der Rollen dürfen nur lesen (Tag 3). Die Schreibaktionen dieses Tages nutzen deshalb vorläufig die Verwaltungsverbindung `db()` und prüfen die Rolle im Programm. Das ist eine Zwischenlösung. An Tag 6 übernehmen gespeicherte Prozeduren diese Aufgabe.
 
 Die Datei `docs/ticket-vorlage.csv` ist die Vorlage, in der die User-Teams ihre Tickets sammeln.
 
@@ -95,7 +96,9 @@ Einen Überblick über alle Befehle bekommst du im Git-Spickzettel des Kurses.
 |---|---|
 | `index.php` | Setup-Prüfung, wächst später zur Oberfläche |
 | `kundenreport.php` | CSV-Export des Kundenreports (Tag 2, Musterlösung) |
-| `liste.php` | Ticketliste je Benutzer und Rolle (Tag 3) |
+| `liste.php` | Ticketliste je Benutzer und Rolle (Tag 3, Musterlösung), ab Tag 4 mit Knopf „Übernehmen“ |
+| `aktionen.php` | Aktionen, die Daten ändern, in Transaktionen (Tag 4) |
+| `test_status.php` | Testseite für den Statuswechsel mit Kommentar (Tag 4, Zusatz) |
 | `daten/` | CSV-Dateien für den Import (Tag 2) |
 | `db.php` | Hilfsfunktionen: Datenbankverbindungen (`db()`, `db_konto()`) und Escaping |
 | `config.example.php` | Vorlage für die Zugangsdaten |
@@ -103,8 +106,9 @@ Einen Überblick über alle Befehle bekommst du im Git-Spickzettel des Kurses.
 | `sql/reset.sql` | baut die Datenbank neu auf |
 | `sql/import.sql` | Datenimport von Tag 2 (Musterlösung, steht jetzt auch in reset.sql) |
 | `sql/auswertungen.sql` | Join-Abfragen von Tag 2 (Musterlösung) |
-| `sql/subselects.sql` | Subselect-Aufgaben von Tag 3 |
-| `sql/views.sql` | Views der Ticket-App (Tag 3) |
-| `sql/rechte.sql` | Datenbankkonten und Rechte (Tag 3) |
+| `sql/subselects.sql` | Subselect-Aufgaben von Tag 3 (Musterlösung) |
+| `sql/views.sql` | Views der Ticket-App (Tag 3, Musterlösung) |
+| `sql/rechte.sql` | Datenbankkonten und Rechte (Tag 3, Musterlösung) |
+| `sql/transaktionen.sql` | Aufgaben zu Transaktionen und Sperren (Tag 4) |
 | `sql/alles.sql` | reset, views und rechte in einem Zug |
 | `docs/ER-Modell.md` | Tabellen und Spalten |
