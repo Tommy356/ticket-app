@@ -44,6 +44,18 @@ SOURCE sql/reset.sql;
 
 Alternativ importierst du die Datei in phpMyAdmin (`http://localhost/phpmyadmin`) über „Importieren“.
 
+## Neu im UI
+
+Die Ticketliste ist die erste Seite der Anwendung im Browser. So rufst du sie auf:
+
+1. In XAMPP **Apache** und **MySQL** starten (siehe „Einrichten“).
+2. Im Browser `http://localhost/TicketSystem/liste.php` öffnen.
+3. Oben bei „Benutzer“ eine Person auswählen, zum Beispiel Paul Schmitt (Rolle Entwicklung). Die Liste zeigt dann die Tickets, die diese Rolle sehen darf.
+
+Die Seite lässt sich auch direkt mit einem Benutzer aufrufen: `http://localhost/TicketSystem/liste.php?benutzer=ID` (statt `ID` die Nummer des Benutzers).
+Seit Tag 4 hat die Rolle Entwicklung in der Liste eine Spalte „Aktion“. Der Knopf „Übernehmen“ erscheint dort, sobald du ihn in `liste.php` eingebaut hast (siehe Aufgabe Tag 4).
+Sieht du statt der Liste eine Fehlermeldung, hilft die Setup-Prüfung unter `http://localhost/TicketSystem/`.
+
 ## Aufgabe Tag 4
 
 Stand heute: Die Dateien `sql/subselects.sql`, `sql/views.sql`, `sql/rechte.sql` und `liste.php` enthalten jetzt die Musterlösung M3 von Tag 3. `sql/reset.sql` ist unverändert.
