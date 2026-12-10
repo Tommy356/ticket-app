@@ -118,6 +118,7 @@ SELECT @@autocommit AS autocommit;
 -- Zeige danach den Status von Ticket 9. Gehe dann mit ROLLBACK zurück und zeige den Status noch einmal.
 -- Erwartet: Fehler 1452. Im ersten SELECT steht (nur in Deiner Sitzung!) noch 'Gefixt', nach ROLLBACK wieder 'In Arbeit'.
 -- Merke: MariaDB rollt bei einem Fehler nur den fehlgeschlagenen Befehl zurück, nicht die ganze Transaktion.
+
 -- Ergebnis 3a: Der Kommentar mit Benutzer-ID 999 scheitert mit Fehler 1452.
 -- Die Statusänderung bleibt in der offenen Transaktion sichtbar.
 -- Erst ROLLBACK setzt Ticket 9 wieder auf 'In Arbeit'.
@@ -125,6 +126,7 @@ SELECT @@autocommit AS autocommit;
 -- AUFGABE 3b: Der Erfolgsfall. Dieselben Schritte, aber mit benutzer_id 6 und mit COMMIT.
 -- Prüfe danach Status und Kommentare von Ticket 9.
 -- Erwartet: Ticket 9 hat den Status 'Gefixt', die Zahl der Kommentare insgesamt steigt von 337 auf 338.
+
 -- START TRANSACTION;
 -- UPDATE ticket SET status = 'Gefixt' WHERE id = 9;
 -- INSERT INTO kommentar (ticket_id, benutzer_id, text, intern)
