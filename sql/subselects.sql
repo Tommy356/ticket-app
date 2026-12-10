@@ -67,9 +67,8 @@ USE ticketsystem;
         -- ist schwer zu erklären, ist SQL Logik - love it or hate it
         -- Es werden nur bearbeitete Tickets vom Subselect angezeigt. 
         -- SELECTIERE Benutzer die NICHT im SUBSELECT vorkommen. 
-        -- Richtige Antwort falsche Frage 
-        -- Wenn das hier so weiter geht will ich gar keinen IHK Abschluss mehr haben. 
-        -- Gott sei dank ist bald Praktikum
+        -- Richtige Antwort falsche Frage
+        
 
 -- AUFGABE 5: Wie viele interne Kommentare hat jede Person aus dem Support geschrieben?
 -- Löse es mit einem Subselect in der SELECT-Liste (statt mit JOIN und GROUP BY).
