@@ -1,26 +1,36 @@
+
 {
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "DB: CLI starten",
-      "type": "shell",
-      "command": "/Applications/XAMPP/xamppfiles/bin/mysql -u root",
-      "options": { "cwd": "${workspaceFolder}" },
-      "problemMatcher": []
-    },
-    {
-      "label": "DB: alles neu aufbauen",
-      "type": "shell",
-      "command": "/Applications/XAMPP/xamppfiles/bin/mysql -u root -e \"SOURCE sql/alles.sql;\"",
-      "options": { "cwd": "${workspaceFolder}" },
-      "problemMatcher": []
-    },
-    {
-      "label": "DB: nur reset.sql",
-      "type": "shell",
-      "command": "/Applications/XAMPP/xamppfiles/bin/mysql -u root -e \"SOURCE sql/reset.sql;\"",
-      "options": { "cwd": "${workspaceFolder}" },
-      "problemMatcher": []
-    }
-  ]
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "DB: CLI starten",
+            "type": "shell",
+            "command": "C:\\xampp\\mysql\\bin\\mysql.exe",
+            "args": ["-u", "root", "TicketSystem"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "DB: alles neu aufbauen",
+            "type": "shell",
+            "command": "C:\\xampp\\mysql\\bin\\mysql.exe",
+            "args": ["-u", "root", "-e", "SOURCE sql/alles.sql;"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "DB: nur reset.sql",
+            "type": "shell",
+            "command": "C:\\xampp\\mysql\\bin\\mysql.exe",
+            "args": ["-u", "root", "-e", "SOURCE sql/reset.sql;"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        }
+    ]
 }

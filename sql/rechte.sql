@@ -15,6 +15,8 @@
 -- Tipp: zuerst DROP USER IF EXISTS ..., dann CREATE USER ... IDENTIFIED BY '...';
 -- Die Konten stehen auch in der Spalte benutzer.db_konto (siehe docs/ER-Modell.md).
 
+
+
 DROP USER IF EXISTS 'u_kunde_1'@'localhost';
 DROP USER IF EXISTS 'u_kunde_2'@'localhost';
 DROP USER IF EXISTS 'u_kunde_3'@'localhost';
