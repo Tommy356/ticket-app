@@ -43,9 +43,9 @@ try {
     // ticket_uebernehmen() auf. Sie braucht die Verbindung db(), die Ticketnummer ($_POST['ticket'])
     // und die Id des gewählten Benutzers. Das Ergebnis speicherst Du in $ergebnis.
     // Mache das, bevor die Liste gelesen wird, damit sie den neuen Stand zeigt.
-    // if ($benutzer !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    //     ...
-    // }
+    if ($benutzer !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        $ergebnis = ticket_uebernehmen(db(), (int)($_POST['ticket'] ?? 0), (int)$benutzer['id']);
+    }
 
     if ($benutzer !== null) {
         $view   = $viewJeRolle[$benutzer['rolle']];
@@ -122,10 +122,12 @@ try {
                     <?php endforeach; ?>
                     <?php if ($benutzer['rolle'] === 'Entwicklung'): ?>
                         <td>
-                            <?php // AUFGABE 6b: Zeige den Knopf nur, wenn das Ticket den Status "Bestätigt" hat und noch keinen Bearbeiter. ?>
-                            <?php // Hier kommt der Knopf hin: ein Formular mit method="post" und der Adresse liste.php?benutzer=ID
-                                  // (ID ist die Id des gewählten Benutzers), einem versteckten Feld mit dem Namen ticket
-                                  // (input type="hidden") und der Ticketnummer als Wert sowie einem Knopf "Übernehmen". ?>
+                            <?php if ($zeile['status'] === 'Bestätigt' && $zeile['bearbeiter'] === null): ?>
+    <form method="post" action="liste.php?benutzer=<?= (int)$benutzer['id'] ?>">
+        <input type="hidden" name="ticket" value="<?= (int)$zeile['ticket_nr'] ?>">
+        <button type="submit">Übernehmen</button>
+    </form>
+<?php endif; ?>
                         </td>
                     <?php endif; ?>
                 </tr>
