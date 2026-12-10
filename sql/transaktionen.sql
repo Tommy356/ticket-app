@@ -44,25 +44,59 @@ SELECT @@autocommit AS autocommit;
 -- und 100 auf Ben (UPDATE ... stand + 100). Zeige mit SELECT inhaber, stand FROM uebung_konto;
 -- den Zwischenstand und mache dann alles mit ROLLBACK rückgängig.
 -- Erwartet: Im Zwischenstand Anna 400 und Ben 300, nach ROLLBACK wieder Anna 500 und Ben 200.
-
+-- START TRANSACTION;
+-- UPDATE uebung_konto SET stand = stand - 100 WHERE inhaber = 'Anna';
+-- UPDATE uebung_konto SET stand = stand + 100 WHERE inhaber = 'Ben';
+-- SELECT inhaber, stand FROM uebung_konto;
+-- ROLLBACK;
+-- SELECT inhaber, stand FROM uebung_konto;
+-- Ergebnis: Vor ROLLBACK Anna 400, Ben 300. Danach Anna 500, Ben 200.
 -- AUFGABE 2b: Dieselbe Überweisung, diesmal mit COMMIT.
 -- Erwartet: Anna 400 und Ben 300, dauerhaft gespeichert.
+-- START TRANSACTION;
+-- UPDATE uebung_konto SET stand = stand - 100 WHERE inhaber = 'Anna';
+-- UPDATE uebung_konto SET stand = stand + 100 WHERE inhaber = 'Ben';
+-- COMMIT;
+-- SELECT inhaber, stand FROM uebung_konto;
+-- Ergebnis: Anna 400, Ben 300. COMMIT speichert beide Änderungen dauerhaft.
 
 -- AUFGABE 2c: Ohne START TRANSACTION. Ziehe Anna mit einem einzelnen UPDATE 50 Euro ab und
 -- versuche danach ein ROLLBACK. Was steht danach bei Anna? Schreibe die Antwort als Kommentar darunter.
 -- Erwartet: Anna 350. Das ROLLBACK bewirkt nichts, weil autocommit jede einzelne Änderung sofort speichert.
-
+-- UPDATE uebung_konto SET stand = stand - 50 WHERE inhaber = 'Anna';
+-- ROLLBACK;
+-- SELECT inhaber, stand FROM uebung_konto;
+-- Antwort: Anna hat 350 Euro, Ben 300 Euro. Bei autocommit = 1 wurde
+-- die Abbuchung sofort gespeichert. ROLLBACK konnte sie nicht rückgängig machen.
 -- AUFGABE 2d: Die Falle mit CREATE TABLE. Öffne eine Transaktion, erhöhe Bens Stand um 1000,
 -- lege dann eine beliebige Tabelle an (CREATE TABLE uebung_tmp (x INT);) und mache ein ROLLBACK.
 -- Was steht danach bei Ben? Lösche danach die Tabelle uebung_tmp wieder.
 -- Erwartet: Ben 1300. Befehle, die Tabellen anlegen oder ändern (DDL), beenden eine offene
 -- Transaktion automatisch mit COMMIT (impliziter Commit).
-
+-- START TRANSACTION;
+-- UPDATE uebung_konto SET stand = stand + 1000 WHERE inhaber = 'Ben';
+-- CREATE TABLE uebung_tmp (x INT);
+-- ROLLBACK;
+-- SELECT inhaber, stand FROM uebung_konto;
+-- Antwort: Bei einem Durchlauf steigt Bens Stand von 300 auf 1300 Euro.
+-- CREATE TABLE speichert die offene Transaktion automatisch.
+-- Das nennt man impliziten Commit. Das spätere ROLLBACK kann
+-- die bereits gespeicherte Gutschrift nicht rückgängig machen.
+-- DROP TABLE IF EXISTS uebung_tmp;
 -- AUFGABE 2e: SAVEPOINT. Öffne eine Transaktion, setze Annas Stand auf 0, lege einen Haltepunkt
 -- an (SAVEPOINT nach_anna;), setze dann Bens Stand auf 0 und gehe mit ROLLBACK TO SAVEPOINT nach_anna;
 -- zum Haltepunkt zurück. Zeige den Stand. Beende die Transaktion mit ROLLBACK.
 -- Erwartet: nach ROLLBACK TO: Anna 0 und Ben 1300. Nach dem abschließenden ROLLBACK: Anna 350 und Ben 1300.
-
+-- START TRANSACTION;
+-- UPDATE uebung_konto SET stand = 0 WHERE inhaber = 'Anna';
+-- SAVEPOINT nach_anna;
+-- UPDATE uebung_konto SET stand = 0 WHERE inhaber = 'Ben';
+-- ROLLBACK TO SAVEPOINT nach_anna;
+-- SELECT inhaber, stand FROM uebung_konto;
+-- Ergebnis: Anna 0, Ben 1300. Nur Bens Änderung wurde rückgängig gemacht.
+-- ROLLBACK;
+-- SELECT inhaber, stand FROM uebung_konto;
+-- Ergebnis: Anna 350, Ben 1300. Jetzt wurde auch Annas Änderung rückgängig gemacht.
 -- ---------------------------------------------------------------------------
 -- TEIL 3: Atomarer Statuswechsel (Anforderung F-06)
 -- ---------------------------------------------------------------------------
@@ -76,11 +110,21 @@ SELECT @@autocommit AS autocommit;
 -- Zeige danach den Status von Ticket 9. Gehe dann mit ROLLBACK zurück und zeige den Status noch einmal.
 -- Erwartet: Fehler 1452. Im ersten SELECT steht (nur in Deiner Sitzung!) noch 'Gefixt', nach ROLLBACK wieder 'In Arbeit'.
 -- Merke: MariaDB rollt bei einem Fehler nur den fehlgeschlagenen Befehl zurück, nicht die ganze Transaktion.
-
+-- Ergebnis 3a: Der Kommentar mit Benutzer-ID 999 scheitert mit Fehler 1452.
+-- Die Statusänderung bleibt in der offenen Transaktion sichtbar.
+-- Erst ROLLBACK setzt Ticket 9 wieder auf 'In Arbeit'.
 -- AUFGABE 3b: Der Erfolgsfall. Dieselben Schritte, aber mit benutzer_id 6 und mit COMMIT.
 -- Prüfe danach Status und Kommentare von Ticket 9.
 -- Erwartet: Ticket 9 hat den Status 'Gefixt', die Zahl der Kommentare insgesamt steigt von 337 auf 338.
-
+-- START TRANSACTION;
+-- UPDATE ticket SET status = 'Gefixt' WHERE id = 9;
+-- INSERT INTO kommentar (ticket_id, benutzer_id, text, intern)
+-- VALUES (9, 6, 'Fehler behoben, bitte prüfen.', 1);
+-- COMMIT;
+-- SELECT id, status FROM ticket WHERE id = 9;
+-- SELECT COUNT(*) AS kommentare FROM kommentar;
+-- Ergebnis: Ticket 9 steht auf 'Gefixt'. Es gibt 338 Kommentare.
+-- COMMIT hat den Statuswechsel und den neuen Kommentar zusammen gespeichert.
 -- ---------------------------------------------------------------------------
 -- TEIL 4: Zwei Sitzungen gleichzeitig (Anforderung F-05)
 -- ---------------------------------------------------------------------------
