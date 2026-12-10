@@ -56,6 +56,14 @@ Die Seite lässt sich auch direkt mit einem Benutzer aufrufen: `http://localhost
 Seit Tag 4 hat die Rolle Entwicklung in der Liste eine Spalte „Aktion“. Der Knopf „Übernehmen“ erscheint dort, sobald du ihn in `liste.php` eingebaut hast (siehe Aufgabe Tag 4).
 Sieht du statt der Liste eine Fehlermeldung, hilft die Setup-Prüfung unter `http://localhost/TicketSystem/`.
 
+**Fehler 1045 „Access denied for user 'u_entwicklung'@'localhost'“:** Das Datenbankkonto dieses Benutzers gibt es bei dir noch nicht. Die Konten legt `sql/rechte.sql` an. Starte `mysql` als root im Projektordner und führe aus:
+
+```
+SOURCE sql/rechte.sql;
+```
+
+Danach die Seite neu laden. Funktioniert nur ein Benutzer (zum Beispiel Lena Brandt), fehlen die übrigen Konten. Mit `SOURCE sql/alles.sql;` baust du zugleich Datenbank, Views und Konten neu auf.
+
 ## Aufgabe Tag 4
 
 Stand heute: Die Dateien `sql/subselects.sql`, `sql/views.sql`, `sql/rechte.sql` und `liste.php` enthalten jetzt die Musterlösung M3 von Tag 3. `sql/reset.sql` ist unverändert.
