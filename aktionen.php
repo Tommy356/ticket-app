@@ -26,25 +26,25 @@ declare(strict_types=1);
  */
 function ticket_uebernehmen(PDO $pdo, int $ticketNr, int $benutzerId): array
 {
-    // AUFGABE 1a: Starte hier die Transaktion mit $pdo->beginTransaction();
+    // AUFGABE 5a: Starte hier die Transaktion mit $pdo->beginTransaction();
     // Alles Weitere steht im try-Block. Tritt dort ein Fehler auf, rollt der catch-Block am Ende alles zurück.
     try {
-        // AUFGABE 1b: Lies das Ticket mit FOR UPDATE, damit niemand anderes es gleichzeitig ändern kann.
+        // AUFGABE 5b: Lies das Ticket mit FOR UPDATE, damit niemand anderes es gleichzeitig ändern kann.
         // Gelesen werden status und bearbeiter_id. Lies auch die Rolle der Person.
         // Tipp: $st = $pdo->prepare('SELECT ... FROM ticket WHERE id = ? FOR UPDATE');
         //       $st->execute([$ticketNr]);  $ticket = $st->fetch();   // false, wenn es das Ticket nicht gibt
         //       Die Rolle: SELECT rolle FROM benutzer WHERE id = ?  und  fetchColumn()
 
-        // AUFGABE 2: Prüfungen. Bei jedem Verstoß die Transaktion mit $pdo->rollBack() beenden und mit
+        // AUFGABE 5c: Prüfungen. Bei jedem Verstoß die Transaktion mit $pdo->rollBack() beenden und mit
         // return ['ok' => false, 'meldung' => '...']; zurückkehren:
         //   - Es gibt das Ticket nicht (fetch() liefert false).
         //   - Die Person hat nicht die Rolle "Entwicklung".
         //   - Das Ticket hat nicht mehr den Status "Bestätigt" oder hat schon einen Bearbeiter.
 
-        // AUFGABE 3: Ticket zuordnen (bearbeiter_id), Status auf "In Arbeit" setzen und einen internen
+        // AUFGABE 5d: Ticket zuordnen (bearbeiter_id), Status auf "In Arbeit" setzen und einen internen
         // Kommentar (intern = 1) mit dem Text "Ticket übernommen." schreiben. Danach $pdo->commit().
 
-        return ['ok' => false, 'meldung' => 'ticket_uebernehmen() ist noch nicht fertig (siehe AUFGABE 1 bis 3).'];
+        return ['ok' => false, 'meldung' => 'ticket_uebernehmen() ist noch nicht fertig (siehe AUFGABE 5a bis 5d).'];
     } catch (Throwable $e) {
         // Bei jedem Fehler: alles zurückrollen, damit nichts Halbes in der Datenbank steht.
         if ($pdo->inTransaction()) {

@@ -72,8 +72,8 @@ Neu sind `sql/transaktionen.sql`, `aktionen.php` und `test_status.php` sowie ein
 1. `git switch main`, `git pull`, dann `SOURCE sql/alles.sql;` in der `mysql`-Konsole (baut Datenbank, Views und Konten neu auf).
 2. `sql/transaktionen.sql`, TEIL 1 ausführen (Übungstabelle `uebung_konto`), dann TEIL 2 und TEIL 3 von Hand in der `mysql`-Konsole: Transaktionen, `ROLLBACK`, `COMMIT`, `SAVEPOINT`, atomarer Statuswechsel. **Nicht in phpMyAdmin**, dort hält die Verbindung nicht zwischen zwei Eingaben.
 3. `sql/transaktionen.sql`, TEIL 4: zwei Konsolenfenster A und B, dasselbe Ticket gleichzeitig übernehmen: ohne Sperre, mit `SELECT ... FOR UPDATE`, mit bedingtem `UPDATE`.
-4. `aktionen.php`: die Funktion `ticket_uebernehmen()` bauen (AUFGABE 1 bis 3 in der Datei).
-5. `liste.php`: die Übernehmen-Aktion einbauen (AUFGABE 4 und 5 in der Datei). Als Paul Schmitt (Entwicklung) erscheint dann bei bestätigten Tickets ein Knopf „Übernehmen“.
+4. `aktionen.php`: die Funktion `ticket_uebernehmen()` bauen (AUFGABE 5a bis 5d in der Datei).
+5. `liste.php`: die Übernehmen-Aktion einbauen (AUFGABE 6a und 6b in der Datei). Als Paul Schmitt (Entwicklung) erscheint dann bei bestätigten Tickets ein Knopf „Übernehmen“.
 6. Eigener Branch: `git switch -c vorname-tag04`, freiwillig bis 17:00 Uhr hochladen.
 
 **Geschafft, wenn:** Der Knopf ein Ticket für Paul Schmitt übernimmt (Status „In Arbeit“, Bearbeiter Paul Schmitt, ein interner Kommentar „Ticket übernommen.“), ein zweiter Klick auf dasselbe Ticket durch Nina Roth eine Meldung statt einer Änderung liefert und der Zwei-Fenster-Test das erwartete Ergebnis zeigt (bei `FOR UPDATE` wartet B und sieht danach den neuen Stand).

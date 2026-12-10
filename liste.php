@@ -39,7 +39,7 @@ try {
         }
     }
 
-    // AUFGABE 4: Wurde die Seite mit POST aufgerufen (Klick auf "Übernehmen"), dann rufe
+    // AUFGABE 6a: Wurde die Seite mit POST aufgerufen (Klick auf "Übernehmen"), dann rufe
     // ticket_uebernehmen() auf. Sie braucht die Verbindung db(), die Ticketnummer ($_POST['ticket'])
     // und die Id des gewählten Benutzers. Das Ergebnis speicherst Du in $ergebnis.
     // Mache das, bevor die Liste gelesen wird, damit sie den neuen Stand zeigt.
@@ -122,7 +122,7 @@ try {
                     <?php endforeach; ?>
                     <?php if ($benutzer['rolle'] === 'Entwicklung'): ?>
                         <td>
-                            <?php // AUFGABE 5: Zeige den Knopf nur, wenn das Ticket den Status "Bestätigt" hat und noch keinen Bearbeiter. ?>
+                            <?php // AUFGABE 6b: Zeige den Knopf nur, wenn das Ticket den Status "Bestätigt" hat und noch keinen Bearbeiter. ?>
                             <?php // Hier kommt der Knopf hin: ein Formular mit method="post" und der Adresse liste.php?benutzer=ID
                                   // (ID ist die Id des gewählten Benutzers), einem versteckten Feld mit dem Namen ticket
                                   // (input type="hidden") und der Ticketnummer als Wert sowie einem Knopf "Übernehmen". ?>
