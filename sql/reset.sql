@@ -130,6 +130,35 @@ CREATE TABLE testfall (
 -- der Trigger.
 -- ===========================================================================
 
+-->  KI generiert ... Ich brauche (aufgabenfreie) Zeit zum lernen... 
+CREATE TABLE statushistorie (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    ticket_id INT NOT NULL,
+    alter_status VARCHAR(20) NULL,
+    neuer_status VARCHAR(20) NOT NULL,
+    benutzer_id INT NULL,
+    zeitpunkt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (ticket_id)
+        REFERENCES ticket(id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (benutzer_id)
+        REFERENCES benutzer(id)
+)ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+--> Auch KI generiert 
+CREATE TABLE audit_log (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    tabelle VARCHAR(50) NOT NULL,
+    datensatz_id INT NOT NULL,
+    aktion ENUM('INSERT', 'UPDATE', 'DELETE') NOT NULL,
+    benutzer_id INT NULL,
+    zeitpunkt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    details VARCHAR(500) NULL
+)ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+--> Manuell geprüft, alles OK 
 
 
 -- ---------------------------------------------------------------------------

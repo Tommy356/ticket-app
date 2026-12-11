@@ -65,14 +65,16 @@ SELECT * FROM uebung_lager;   -- 2 Zeilen: Schrauben 100, Muttern 50
 --   SELECT artikel_id, alt, neu FROM uebung_lager_log;      -- 1 Zeile: 1, 100, 90
 
 -- Gerüst (die Lücke füllst Du; die Zeilen darunter mit -- am Anfang entfernen und in die Konsole oder unter die Aufgabe schreiben):
---   DELIMITER //
---   DROP TRIGGER IF EXISTS tr_lager_au//
---   CREATE TRIGGER tr_lager_au AFTER UPDATE ON uebung_lager FOR EACH ROW
---   BEGIN
---     -- Lücke: Hat sich der Bestand geändert? Dann INSERT in uebung_lager_log.
---   END//
---   DELIMITER ;
-
+DELIMITER // 
+  DROP TRIGGER IF EXISTS tr_lager_au //
+  CREATE TRIGGER tr_lager_au AFTER UPDATE ON uebung_lager FOR EACH ROW
+  BEGIN
+    IF OLD.bestand <> NEW.bestand THEN
+      INSERT INTO uebung_lager_log (artikel_id, alt, neu)
+      VALUES (artikel_id, OLD.bestand, NEW.bestand) ;
+    END IF;
+  END //
+DELIMITER ;
 
 -- ÜBUNG B: Ändere beide Zeilen mit einem einzigen Befehl und zähle danach die Zeilen im Protokoll.
 --   UPDATE uebung_lager SET bestand = bestand + 5;
@@ -80,6 +82,7 @@ SELECT * FROM uebung_lager;   -- 2 Zeilen: Schrauben 100, Muttern 50
 -- Schreibe die Antwort mit Begründung als Kommentar hierher:
 -- Antwort: ...
 
+ -- Ich habe auch nach längerem Suchen keine Frage gefunden, dafür aber eine Antwort: 3 Einträge, der Trigger läuft für jede Zeile. (2 neue, 1 schon vorhanden.)
 
 -- ÜBUNG C: Trigger tr_lager_bu (BEFORE UPDATE auf uebung_lager). Wäre NEW.bestand kleiner als 0, brich mit
 --   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Der Bestand darf nicht negativ werden.';
@@ -87,7 +90,6 @@ SELECT * FROM uebung_lager;   -- 2 Zeilen: Schrauben 100, Muttern 50
 --   UPDATE uebung_lager SET bestand = bestand - 500 WHERE id = 1;   -- ERROR 1644 (45000)
 --   SELECT bestand FROM uebung_lager WHERE id = 1;                   -- 95, unverändert
 --   SELECT COUNT(*) FROM uebung_lager_log;                           -- 3, es kam kein neuer Eintrag dazu
-
 -- Gerüst (die Lücke füllst Du; die Zeilen darunter mit -- am Anfang entfernen und in die Konsole oder unter die Aufgabe schreiben):
 --   DELIMITER //
 --   DROP TRIGGER IF EXISTS tr_lager_bu//
@@ -98,36 +100,53 @@ SELECT * FROM uebung_lager;   -- 2 Zeilen: Schrauben 100, Muttern 50
 --   DELIMITER ;
 
 
+DELIMITER //
+DROP TRIGGER IF EXISTS tr_lager_bu //
+CREATE TRIGGER tr_lager_bu BEFORE UPDATE ON uebung_lager FOR EACH ROW 
+BEGIN 
+  IF NEW.bestand < 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Der Bestand darf nicht negativ werden.';
+  END IF;
+END // 
+DELIMITER ;
+
+
+
 -- ÜBUNG D: Trigger tr_lager_bi (BEFORE INSERT auf uebung_lager). Entferne Leerzeichen am Anfang und Ende des
 -- Artikelnamens: SET NEW.artikel = TRIM(NEW.artikel);  Prüfung:
 --   INSERT INTO uebung_lager (artikel, bestand) VALUES ('  Unterlegscheiben  ', 20);
 --   SELECT CONCAT('[', artikel, ']') FROM uebung_lager WHERE id = 3;   -- [Unterlegscheiben]
 
--- Gerüst (die Lücke füllst Du; die Zeilen darunter mit -- am Anfang entfernen und in die Konsole oder unter die Aufgabe schreiben):
---   DELIMITER //
---   DROP TRIGGER IF EXISTS tr_lager_bi//
---   CREATE TRIGGER tr_lager_bi BEFORE INSERT ON uebung_lager FOR EACH ROW
---   BEGIN
---     -- Lücke: SET NEW.artikel = ...
---   END//
---   DELIMITER ;
+--Gerüst (die Lücke füllst Du; die Zeilen darunter mit -- am Anfang entfernen und in die Konsole oder unter die Aufgabe schreiben):
+  DELIMITER //
+  DROP TRIGGER IF EXISTS tr_lager_bi//
+  CREATE TRIGGER tr_lager_bi BEFORE INSERT ON uebung_lager FOR EACH ROW
+  BEGIN
+    SET NEW.artikel = TRIM(NEW.artikel);
+  END//
+  DELIMITER ;
 
+--> ergebnis passt
 
 -- ÜBUNG E: Trigger und Transaktion. Welche Zahl zeigt das letzte SELECT? Probiere es aus:
---   START TRANSACTION;
---   UPDATE uebung_lager SET bestand = bestand - 10 WHERE id = 2;
---   SELECT COUNT(*) FROM uebung_lager_log;                   -- 4 (in Deiner Sitzung ist der Eintrag schon da)
---   ROLLBACK;
---   SELECT COUNT(*) FROM uebung_lager_log;                   -- 3, der Trigger-Eintrag wurde mit zurückgerollt
+  START TRANSACTION;
+  UPDATE uebung_lager SET bestand = bestand - 10 WHERE id = 2;
+  SELECT COUNT(*) FROM uebung_lager_log;                   -- 4 (in Deiner Sitzung ist der Eintrag schon da)
+  ROLLBACK;
+  SELECT COUNT(*) FROM uebung_lager_log;                   -- 3, der Trigger-Eintrag wurde mit zurückgerollt
 -- Antwort mit Begründung als Kommentar hierher:
 -- Antwort: ...
-
+  --> Die Antworten stehen doch schon oben als KOmmentar? Oder habe ich die Frage falsch verstanden?
+  --> Nach dem Rollback wird das Update und der getriggerte Log Eintrag zurückgenommen, daher der ursprüngliche RowCount 
 
 -- ÜBUNG F: Trigger ansehen und löschen.
---   SHOW TRIGGERS;
---   SHOW CREATE TRIGGER tr_lager_au;
---   SELECT trigger_name, action_timing, event_manipulation FROM information_schema.triggers
---    WHERE trigger_schema = 'ticketsystem' AND event_object_table = 'uebung_lager' ORDER BY trigger_name;
---   -- 3 Zeilen: tr_lager_au (AFTER UPDATE), tr_lager_bi (BEFORE INSERT), tr_lager_bu (BEFORE UPDATE)
---   DROP TRIGGER tr_lager_bu;
+  SHOW TRIGGERS;
+  SHOW CREATE TRIGGER tr_lager_au;
+  SELECT trigger_name, action_timing, event_manipulation FROM information_schema.triggers
+   WHERE trigger_schema = 'ticketsystem' AND event_object_table = 'uebung_lager' ORDER BY trigger_name;
+  -- 3 Zeilen: tr_lager_au (AFTER UPDATE), tr_lager_bi (BEFORE INSERT), tr_lager_bu (BEFORE UPDATE)
+  DROP TRIGGER tr_lager_bu;
 -- Danach darf der Bestand wieder unter 0 fallen. Räume auf:  DROP TABLE uebung_lager_log, uebung_lager;
+
+DROP TABLE uebung_lager_log, uebung_lager;
+--> erledigt 
