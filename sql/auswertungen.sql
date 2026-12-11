@@ -4,7 +4,6 @@
 -- Voraussetzung: reset.sql ist gelaufen (240 Tickets, 25 Testfälle).
 -- "Offen" bedeutet hier: Status ist nicht 'Geschlossen' und nicht 'Abgelehnt'.
 -- ===========================================================================
--- Git push test .. erwartetes Ergebnis: Funktioniert, weil nichts wichtiges im commit ist. 
 
 USE ticketsystem;
 
