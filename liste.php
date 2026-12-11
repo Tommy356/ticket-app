@@ -134,10 +134,8 @@ try {
                         </td>
                     <?php endif; ?>
                     <td>
-                        <?php // AUFGABE 9 (Tag 5): Link zur Verlaufsseite mit der Ticketnummer und der gewählten Person.   Richtzeit: 10 Minuten ?>
-                        <?php // Der Link soll so aussehen: verlauf.php?ticket=NUMMER&benutzer=ID. Tipp: wie der Knopf (Formular) oben, aber ein einfacher Link <a href="..."> mit dem Text "Verlauf". ?>
-                        <?php // Die Nummer steht in $zeile['ticket_nr'], die Person in $benutzer['id']. Schreibe (int) davor und im HTML &amp; statt &. ?>
-                        <?php // Prüfen: liste.php?benutzer=6 öffnen. Jede Zeile hat einen Link "Verlauf". Ein Klick bei Ticket 6 zeigt den Verlauf. ?>
+                        <a href="verlauf.php?ticket=<?= (int) $zeile['ticket_nr'] ?>&amp;benutzer=<?= (int) $benutzer['id'] ?>">Verlauf</a>
+
                     </td>
                 </tr>
             <?php endforeach; ?>

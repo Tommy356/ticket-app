@@ -49,7 +49,14 @@ DELIMITER //
 -- INSERT mit "Titel: Login hängt nach Passwortwechsel".
 
 DROP TRIGGER IF EXISTS tr_ticket_ai//
--- Schreibe hier CREATE TRIGGER tr_ticket_ai ... END//
+CREATE TRIGGER tr_ticket_ai AFTER INSERT ON ticket FOR EACH ROW
+BEGIN
+    INSERT INTO statushistorie (ticket_id, alter_status, neuer_status, benutzer_id)
+    VALUES (NEW.id, NULL, NEW.status, COALESCE(@benutzer_id, NEW.ersteller_id));
+
+    INSERT INTO audit_log (tabelle, datensatz_id, aktion, benutzer_id, details)
+    VALUES ('ticket', NEW.id, 'INSERT', COALESCE(@benutzer_id, NEW.ersteller_id), CONCAT('Titel: ', NEW.titel));
+END//
 
 
 -- ---------------------------------------------------------------------------
@@ -86,7 +93,30 @@ DROP TRIGGER IF EXISTS tr_ticket_ai//
 -- (Der zweite UPDATE setzt bearbeiter_id gleich mit, damit er auch nach der BEFORE-Regel aus 5b angenommen wird.)
 
 DROP TRIGGER IF EXISTS tr_ticket_au//
--- Schreibe hier CREATE TRIGGER tr_ticket_au ... END//
+CREATE TRIGGER tr_ticket_au AFTER UPDATE ON ticket FOR EACH ROW
+BEGIN
+    DECLARE v_aenderung VARCHAR(500);
+
+    -- Teil 1: Statushistorie bei Statuswechsel schreiben
+    IF OLD.status <> NEW.status THEN
+        INSERT INTO statushistorie (ticket_id, alter_status, neuer_status, benutzer_id)
+        VALUES (NEW.id, OLD.status, NEW.status, @benutzer_id);
+    END IF;
+
+    -- Teil 2: Änderungstext für audit_log zusammensetzen
+    SET v_aenderung = CONCAT_WS('; ',
+        IF(OLD.status <> NEW.status, CONCAT('status: ', OLD.status, ' -> ', NEW.status), NULL),
+        IF(NOT (OLD.bearbeiter_id <=> NEW.bearbeiter_id), CONCAT('bearbeiter_id: ', IFNULL(OLD.bearbeiter_id, 'leer'), ' -> ', IFNULL(NEW.bearbeiter_id, 'leer')), NULL),
+        IF(OLD.schweregrad <> NEW.schweregrad, CONCAT('schweregrad: ', OLD.schweregrad, ' -> ', NEW.schweregrad), NULL),
+        IF(OLD.titel <> NEW.titel, 'titel geaendert', NULL)
+    );
+
+    -- Nur protokollieren, wenn sich mindestens eines der vier Felder geändert hat
+    IF v_aenderung <> '' THEN
+        INSERT INTO audit_log (tabelle, datensatz_id, aktion, benutzer_id, details)
+        VALUES ('ticket', NEW.id, 'UPDATE', @benutzer_id, v_aenderung);
+    END IF;
+END//
 
 
 -- ---------------------------------------------------------------------------
@@ -104,7 +134,12 @@ DROP TRIGGER IF EXISTS tr_ticket_au//
 -- Erwartet: Im Protokoll bleiben die Zeilen. Die letzte lautet DELETE mit "Titel: ..., Status: In Arbeit".
 
 DROP TRIGGER IF EXISTS tr_ticket_ad//
--- Schreibe hier CREATE TRIGGER tr_ticket_ad ... END//
+CREATE TRIGGER tr_ticket_ad AFTER DELETE ON ticket FOR EACH ROW
+BEGIN
+    INSERT INTO audit_log (tabelle, datensatz_id, aktion, benutzer_id, details)
+    VALUES ('ticket', OLD.id, 'DELETE', @benutzer_id, CONCAT('Titel: ', OLD.titel, ', Status: ', OLD.status));
+END//
+
 
 
 -- ---------------------------------------------------------------------------
@@ -150,9 +185,21 @@ DROP TRIGGER IF EXISTS tr_ticket_ad//
 --   Eintrag fehlt nach einer Ticketänderung  Die Änderung kam vor dem Anlegen des Triggers. Trigger wirken nicht rückwirkend.
 
 DROP TRIGGER IF EXISTS tr_ticket_bi//
--- Schreibe hier CREATE TRIGGER tr_ticket_bi ... END//
+CREATE TRIGGER tr_ticket_bi BEFORE INSERT ON ticket FOR EACH ROW
+BEGIN
+    SET NEW.titel = TRIM(NEW.titel);
+
+    IF CHAR_LENGTH(NEW.titel) < 5 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Der Titel muss mindestens 5 Zeichen lang sein.';
+    END IF;
+END//
 
 DROP TRIGGER IF EXISTS tr_ticket_bu//
--- Schreibe hier CREATE TRIGGER tr_ticket_bu ... END//
+CREATE TRIGGER tr_ticket_bu BEFORE UPDATE ON ticket FOR EACH ROW
+BEGIN
+    IF NEW.status = 'In Arbeit' AND OLD.status <> 'In Arbeit' AND NEW.bearbeiter_id IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ein Ticket kann nur mit Bearbeiter auf In Arbeit gesetzt werden.';
+    END IF;
+END//
 
 DELIMITER ;

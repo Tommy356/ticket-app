@@ -40,6 +40,9 @@ try {
         //   verlauf.php?ticket=6&benutzer=3  Sofia Klein hat das Ticket angelegt und sieht dieselbe Zeile
         //   verlauf.php?ticket=6&benutzer=1  Lena Brandt sieht "keinen Verlauf, den Du sehen darfst", denn Ticket 6 gehört
         //                                    einer anderen Person
+        $st = $konto->prepare('SELECT eintrag_nr, titel, zeitpunkt, alter_status, neuer_status, person FROM v_verlauf WHERE ticket_nr = ? ORDER BY zeitpunkt, eintrag_nr');
+        $st->execute([$ticketNr]);
+        $zeilen = $st->fetchAll();
     }
 } catch (Throwable $e) {
     $fehler = $e->getMessage();

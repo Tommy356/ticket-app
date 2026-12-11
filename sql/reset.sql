@@ -130,6 +130,26 @@ CREATE TABLE testfall (
 -- der Trigger.
 -- ===========================================================================
 
+CREATE TABLE IF NOT EXISTS statushistorie (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    ticket_id INT NOT NULL,
+    alter_status VARCHAR(20) NULL,
+    neuer_status VARCHAR(20) NOT NULL,
+    benutzer_id INT NULL,
+    zeitpunkt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (ticket_id) REFERENCES ticket(id) ON DELETE CASCADE,
+    FOREIGN KEY (benutzer_id) REFERENCES benutzer(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS audit_log (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    tabelle VARCHAR(50) NOT NULL,
+    datensatz_id INT NOT NULL,
+    aktion ENUM('INSERT','UPDATE','DELETE') NOT NULL,
+    benutzer_id INT NULL,
+    zeitpunkt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    details VARCHAR(500) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 -- ---------------------------------------------------------------------------

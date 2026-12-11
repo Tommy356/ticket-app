@@ -66,3 +66,9 @@ GRANT ALL PRIVILEGES ON ticketsystem.* TO 'u_admin'@'localhost';
 --   Als Verwaltungskonto root liefert die View keine Zeilen, weil root kein Rollenkonto ist.
 -- Typischer Fehler: ERROR 1142 in verlauf.php  Das Recht fehlt für dieses Konto, oder die Datei rechte.sql wurde
 --   nach dem Ändern nicht neu ausgeführt.
+
+GRANT SELECT ON ticketsystem.v_verlauf TO 'u_kunde_1'@'localhost';
+GRANT SELECT ON ticketsystem.v_verlauf TO 'u_kunde_2'@'localhost';
+GRANT SELECT ON ticketsystem.v_verlauf TO 'u_kunde_3'@'localhost';
+GRANT SELECT ON ticketsystem.v_verlauf TO 'u_support'@'localhost';
+GRANT SELECT ON ticketsystem.v_verlauf TO 'u_entwicklung'@'localhost';

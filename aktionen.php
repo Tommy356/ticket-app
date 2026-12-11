@@ -48,6 +48,8 @@ function ticket_uebernehmen(PDO $pdo, int $ticketNr, int $benutzerId): array
         //   SELECT ticket_id, alter_status, neuer_status, benutzer_id FROM statushistorie;   -- Bestätigt -> In Arbeit, 6
         //   SELECT aktion, benutzer_id, details FROM audit_log;   -- UPDATE, 6, status: Bestätigt -> In Arbeit; bearbeiter_id: leer -> 6
         //   Ein zweiter Versuch von Nina Roth (benutzer=7) meldet "nicht mehr frei" und schreibt nichts.
+        $st = $pdo->prepare('SET @benutzer_id = ?');
+        $st->execute([$benutzerId]);
 
         $st = $pdo->prepare('SELECT status, bearbeiter_id FROM ticket WHERE id = ? FOR UPDATE');
         $st->execute([$ticketNr]);
@@ -110,6 +112,8 @@ function ticket_status_wechseln(PDO $pdo, int $ticketNr, string $neuerStatus, in
     try {
         // AUFGABE 6 (Tag 5, Zusatz): Auch hier sagen wir der Datenbank, wer handelt (wie in ticket_uebernehmen()):
         // SET @benutzer_id = ? mit $benutzerId, direkt nach beginTransaction() und vor dem UPDATE auf ticket.
+        $st = $pdo->prepare('SET @benutzer_id = ?');
+        $st->execute([$benutzerId]);
 
         $st = $pdo->prepare('UPDATE ticket SET status = ? WHERE id = ?');
         $st->execute([$neuerStatus, $ticketNr]);

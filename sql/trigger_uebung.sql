@@ -65,20 +65,24 @@ SELECT * FROM uebung_lager;   -- 2 Zeilen: Schrauben 100, Muttern 50
 --   SELECT artikel_id, alt, neu FROM uebung_lager_log;      -- 1 Zeile: 1, 100, 90
 
 -- Gerüst (die Lücke füllst Du; die Zeilen darunter mit -- am Anfang entfernen und in die Konsole oder unter die Aufgabe schreiben):
---   DELIMITER //
---   DROP TRIGGER IF EXISTS tr_lager_au//
---   CREATE TRIGGER tr_lager_au AFTER UPDATE ON uebung_lager FOR EACH ROW
---   BEGIN
---     -- Lücke: Hat sich der Bestand geändert? Dann INSERT in uebung_lager_log.
---   END//
---   DELIMITER ;
+  DELIMITER //
+  DROP TRIGGER IF EXISTS tr_lager_au//
+  CREATE TRIGGER tr_lager_au AFTER UPDATE ON uebung_lager FOR EACH ROW
+  BEGIN
+    IF OLD.bestand <> NEW.bestand THEN
+      INSERT INTO uebung_lager_log (artikel_id, alt, neu)
+      VALUES (NEW.id, OLD.bestand, NEW.bestand);
+    END IF;
+  END//
+  DELIMITER ;
 
 
 -- ÜBUNG B: Ändere beide Zeilen mit einem einzigen Befehl und zähle danach die Zeilen im Protokoll.
 --   UPDATE uebung_lager SET bestand = bestand + 5;
 --   SELECT COUNT(*) FROM uebung_lager_log;                   -- 3, denn der Trigger läuft für jede Zeile (FOR EACH ROW)
 -- Schreibe die Antwort mit Begründung als Kommentar hierher:
--- Antwort: ...
+-- Antwort: Es sind 3 Zeilen im Protokoll, weil durch den Zusatz FOR EACH ROW der Trigger für jeden einzelnen geänderten Datensatz einmal ausgelöst wird.
+--          1 Zeile Aufgabe A, 2 Zeilen Aufgabe B.
 
 
 -- ÜBUNG C: Trigger tr_lager_bu (BEFORE UPDATE auf uebung_lager). Wäre NEW.bestand kleiner als 0, brich mit
@@ -89,13 +93,16 @@ SELECT * FROM uebung_lager;   -- 2 Zeilen: Schrauben 100, Muttern 50
 --   SELECT COUNT(*) FROM uebung_lager_log;                           -- 3, es kam kein neuer Eintrag dazu
 
 -- Gerüst (die Lücke füllst Du; die Zeilen darunter mit -- am Anfang entfernen und in die Konsole oder unter die Aufgabe schreiben):
---   DELIMITER //
---   DROP TRIGGER IF EXISTS tr_lager_bu//
---   CREATE TRIGGER tr_lager_bu BEFORE UPDATE ON uebung_lager FOR EACH ROW
---   BEGIN
---     -- Lücke: Wäre NEW.bestand kleiner als 0? Dann SIGNAL.
---   END//
---   DELIMITER ;
+  DELIMITER //
+  DROP TRIGGER IF EXISTS tr_lager_bu//
+  CREATE TRIGGER tr_lager_bu BEFORE UPDATE ON uebung_lager FOR EACH ROW
+  BEGIN
+    IF NEW.bestand < 0 THEN
+    SIGNAL SQLSTATE '45000' 
+    SET MESSAGE_TEXT = 'Der Bestand darf nicht negativ werden.';
+    END IF;
+  END//
+  DELIMITER ;
 
 
 -- ÜBUNG D: Trigger tr_lager_bi (BEFORE INSERT auf uebung_lager). Entferne Leerzeichen am Anfang und Ende des
@@ -104,13 +111,13 @@ SELECT * FROM uebung_lager;   -- 2 Zeilen: Schrauben 100, Muttern 50
 --   SELECT CONCAT('[', artikel, ']') FROM uebung_lager WHERE id = 3;   -- [Unterlegscheiben]
 
 -- Gerüst (die Lücke füllst Du; die Zeilen darunter mit -- am Anfang entfernen und in die Konsole oder unter die Aufgabe schreiben):
---   DELIMITER //
---   DROP TRIGGER IF EXISTS tr_lager_bi//
---   CREATE TRIGGER tr_lager_bi BEFORE INSERT ON uebung_lager FOR EACH ROW
---   BEGIN
---     -- Lücke: SET NEW.artikel = ...
---   END//
---   DELIMITER ;
+  DELIMITER //
+  DROP TRIGGER IF EXISTS tr_lager_bi//
+  CREATE TRIGGER tr_lager_bi BEFORE INSERT ON uebung_lager FOR EACH ROW
+  BEGIN
+    SET NEW.artikel = TRIM(NEW.artikel);
+  END//
+  DELIMITER ;
 
 
 -- ÜBUNG E: Trigger und Transaktion. Welche Zahl zeigt das letzte SELECT? Probiere es aus:
@@ -120,7 +127,7 @@ SELECT * FROM uebung_lager;   -- 2 Zeilen: Schrauben 100, Muttern 50
 --   ROLLBACK;
 --   SELECT COUNT(*) FROM uebung_lager_log;                   -- 3, der Trigger-Eintrag wurde mit zurückgerollt
 -- Antwort mit Begründung als Kommentar hierher:
--- Antwort: ...
+-- Antwort: Das letzte SELECT zeigt 3. Durch ROLLBACK werden sowohl das UPDATE als auch der vom Trigger erzeugte Log-Eintrag zurückgesetzt.
 
 
 -- ÜBUNG F: Trigger ansehen und löschen.
