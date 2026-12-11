@@ -4,7 +4,7 @@
    {
       "label": "DB: CLI starten",
       "type": "shell",
-      "command": "/C:\\xampp\\mysql\\bin\\mysql.exe -u root",
+      "command": "C:\\xampp\\mysql\\bin\\mysql.exe -u root",
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": []
     },
