@@ -26,10 +26,20 @@ try {
     if ($benutzer !== null && $ticketNr > 0) {
         $konto = db_konto($benutzer['db_konto']);
 
-        // AUFGABE 8 (Tag 5): Lies den Verlauf des Tickets aus der View v_verlauf, mit einem Platzhalter für die Ticketnummer.
-        // Gewünschte Spalten: zeitpunkt, alter_status, neuer_status, person. Älteste Zeile zuerst
-        // (ORDER BY zeitpunkt, eintrag_nr). Das Ergebnis speicherst Du in $zeilen.
+        // AUFGABE 8 (Tag 5): Lies den Verlauf des Tickets aus der View v_verlauf.   Richtzeit: 15 Minuten
+        // Die Seite ist bis auf diese Abfrage fertig. $konto ist die Verbindung mit dem Datenbankkonto der gewählten
+        // Person. Du liest NUR über die View, nie aus statushistorie: Die View entscheidet, welche Zeilen diese Person sieht.
+        // Aufgabe: Schreibe eine Abfrage mit einem Platzhalter ? für die Ticketnummer ($ticketNr):
+        //   - Spalten: zeitpunkt, alter_status, neuer_status, person
+        //   - nur die Zeilen des Tickets: WHERE ticket_nr = ?
+        //   - älteste Zeile zuerst: ORDER BY zeitpunkt, eintrag_nr
+        //   Das Ergebnis speicherst Du in $zeilen.
         // ... hier Deine Abfrage. Tipp: $konto->prepare(...), execute([$ticketNr]), fetchAll() (wie in ticket_uebernehmen()).
+        // Prüfen (erst nach Aufgabe 1 bis 7 und dem Übernehmen von Ticket 6):
+        //   verlauf.php?ticket=6&benutzer=6  Paul Schmitt sieht die Zeile Bestätigt -> In Arbeit (Person Paul Schmitt)
+        //   verlauf.php?ticket=6&benutzer=3  Sofia Klein hat das Ticket angelegt und sieht dieselbe Zeile
+        //   verlauf.php?ticket=6&benutzer=1  Lena Brandt sieht "keinen Verlauf, den Du sehen darfst", denn Ticket 6 gehört
+        //                                    einer anderen Person
     }
 } catch (Throwable $e) {
     $fehler = $e->getMessage();

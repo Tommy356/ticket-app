@@ -34,8 +34,20 @@ function ticket_uebernehmen(PDO $pdo, int $ticketNr, int $benutzerId): array
     // damit niemand anderes es gleichzeitig ändern kann. Gelesen werden status und bearbeiter_id.
     $pdo->beginTransaction();
     try {
-        // AUFGABE 6 (Tag 5): Sage der Datenbank, wer handelt. Die Trigger lesen die Sitzungsvariable @benutzer_id.
-        // Setze sie mit SET @benutzer_id = ? (Platzhalter) auf $benutzerId, bevor die erste Änderung geschieht.
+        // AUFGABE 6 (Tag 5): Sage der Datenbank, wer handelt.   Richtzeit: 15 Minuten
+        // Warum? Die Trigger kennen die Person im Browser nicht. Die Datenbank sieht hier nur das Konto root
+        // (USER() wäre immer root). Die Anwendung setzt deshalb vor der Änderung eine Sitzungsvariable, und die
+        // Trigger lesen sie als @benutzer_id.
+        // Was tun? Setze sie mit SET @benutzer_id = ? (Platzhalter) auf $benutzerId:
+        //   vorbereiten mit $pdo->prepare('...'), ausführen mit $st->execute([$benutzerId]);
+        // Wohin? Direkt nach beginTransaction(), im try-Block und VOR der ersten Änderung.
+        // Gut zu wissen: Jede PHP-Seite öffnet eine eigene Verbindung, die Variable gilt nur dort. Ohne diese Zeile
+        // steht in statushistorie und audit_log bei der Person NULL (nur beim Anlegen springt der Ersteller ein).
+        // Prüfen (erst nach den Aufgaben 1 bis 5, sonst gibt es noch keine Tabellen und Trigger):
+        //   SOURCE sql/alles.sql; dann liste.php?benutzer=6 (Paul Schmitt) öffnen und Ticket 6 übernehmen.
+        //   SELECT ticket_id, alter_status, neuer_status, benutzer_id FROM statushistorie;   -- Bestätigt -> In Arbeit, 6
+        //   SELECT aktion, benutzer_id, details FROM audit_log;   -- UPDATE, 6, status: Bestätigt -> In Arbeit; bearbeiter_id: leer -> 6
+        //   Ein zweiter Versuch von Nina Roth (benutzer=7) meldet "nicht mehr frei" und schreibt nichts.
 
         $st = $pdo->prepare('SELECT status, bearbeiter_id FROM ticket WHERE id = ? FOR UPDATE');
         $st->execute([$ticketNr]);
@@ -96,7 +108,8 @@ function ticket_status_wechseln(PDO $pdo, int $ticketNr, string $neuerStatus, in
 
     $pdo->beginTransaction();
     try {
-        // AUFGABE 6 (Tag 5, Zusatz): Auch hier sagen wir der Datenbank, wer handelt (wie in ticket_uebernehmen()).
+        // AUFGABE 6 (Tag 5, Zusatz): Auch hier sagen wir der Datenbank, wer handelt (wie in ticket_uebernehmen()):
+        // SET @benutzer_id = ? mit $benutzerId, direkt nach beginTransaction() und vor dem UPDATE auf ticket.
 
         $st = $pdo->prepare('UPDATE ticket SET status = ? WHERE id = ?');
         $st->execute([$neuerStatus, $ticketNr]);

@@ -53,7 +53,16 @@ GRANT ALL PRIVILEGES ON ticketsystem.* TO 'u_admin'@'localhost';
 --   SELECT * FROM v_support_tickets;        -- Fehler 1142, auch diese View ist tabu
 
 
+-- ---------------------------------------------------------------------------
 -- AUFGABE 7 (Tag 5, zweiter Teil): Vergib das Leserecht auf die View v_verlauf.
+-- ---------------------------------------------------------------------------
+-- Wer die View lesen darf, sagt dieser Teil. Welche Zeilen jemand sieht, entscheidet die View selbst (sql/views.sql).
 --   u_kunde_1, u_kunde_2, u_kunde_3, u_support, u_entwicklung : SELECT auf v_verlauf
 --   u_admin hat schon alle Rechte auf die Datenbank.
--- Die View selbst filtert, wer welche Zeilen sieht (siehe sql/views.sql).
+-- Schreibe die GRANT-Befehle wie weiter oben (GRANT SELECT ON ticketsystem.v_... TO 'konto'@'localhost';).
+-- Kein Recht auf die Tabelle statushistorie vergeben: Die Konten sollen nur über die View lesen.
+-- Prüfen: Ausführen mit SOURCE sql/alles.sql; und dann SHOW GRANTS FOR 'u_kunde_1'@'localhost';
+--   zeigt SELECT auf v_verlauf. Ein Test mit dem Konto selbst folgt im Browser (verlauf.php, Aufgabe 8):
+--   Als Verwaltungskonto root liefert die View keine Zeilen, weil root kein Rollenkonto ist.
+-- Typischer Fehler: ERROR 1142 in verlauf.php  Das Recht fehlt für dieses Konto, oder die Datei rechte.sql wurde
+--   nach dem Ändern nicht neu ausgeführt.

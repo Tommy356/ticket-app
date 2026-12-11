@@ -7,7 +7,25 @@
 --   USE ticketsystem;
 --   SOURCE sql/trigger_uebung.sql;
 -- Danach schreibst Du die Trigger der Übungen A bis D (in diese Datei unter die Aufgabe oder direkt
--- in die Konsole) und führst die Prüfbefehle aus. Die Übungstabellen verschwinden mit dem nächsten
+-- in die Konsole) und führst die Prüfbefehle aus. Richtzeit für die Übungen A bis F: 40 Minuten.
+-- Nicht in phpMyAdmin: DELIMITER gibt es nur in der mysql-Konsole. Schreibe die Antworten auf die Fragen in
+-- B und E als Kommentar (-- Antwort: ...) unter die Aufgabe.
+--
+-- So sieht ein Trigger aus (Beispiel, das ist Übung A):
+--   DELIMITER //
+--   DROP TRIGGER IF EXISTS tr_lager_au//
+--   CREATE TRIGGER tr_lager_au AFTER UPDATE ON uebung_lager FOR EACH ROW
+--   BEGIN
+--     IF OLD.bestand <> NEW.bestand THEN
+--       INSERT INTO uebung_lager_log (artikel_id, alt, neu) VALUES (NEW.id, OLD.bestand, NEW.bestand);
+--     END IF;
+--   END//
+--   DELIMITER ;
+-- Tipps: Vergiss nach dem Trigger nicht DELIMITER ;  Sonst endet kein weiterer Befehl.
+--        Hängt die Konsole nach dem CREATE TRIGGER (-> am Zeilenanfang)? Dann fehlt das // am Ende. Mit \c abbrechen.
+--        Fehler 1064 beim CREATE TRIGGER: Strichpunkt nach END IF oder INSERT vergessen.
+--        ERROR 1362 bei SET NEW...: In einem AFTER-Trigger geht das nicht, dafür braucht es BEFORE.
+--        Nichts im Protokoll? Trigger nicht angelegt (SHOW TRIGGERS;) oder der Bestand hat sich nicht geändert. Die Übungstabellen verschwinden mit dem nächsten
 -- SOURCE sql/reset.sql (oder sql/alles.sql).
 -- ===========================================================================
 
