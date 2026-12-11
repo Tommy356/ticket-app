@@ -64,25 +64,26 @@ SOURCE sql/rechte.sql;
 
 Danach die Seite neu laden. Funktioniert nur ein Benutzer (zum Beispiel Lena Brandt), fehlen die übrigen Konten. Mit `SOURCE sql/alles.sql;` baust du zugleich **Datenbank, Views und Konten** neu auf.
 
-## Aufgabe Tag 5
+## Aufgabe Tag 6
 
-Stand heute: `sql/transaktionen.sql`, `aktionen.php`, `liste.php` und `test_status.php` enthalten jetzt die Musterlösung M4 von Tag 4.
-Neu sind `sql/trigger_uebung.sql`, `sql/trigger.sql`, `verlauf.php` sowie Gerüste in `sql/reset.sql`, `sql/views.sql`, `sql/rechte.sql`, `aktionen.php` und `liste.php`. Die Stellen heißen `AUFGABE 1 (Tag 5)` bis `AUFGABE 9 (Tag 5)`.
+Stand heute: Der Branch enthält die Musterlösung M5 von Tag 5 (Trigger, Statushistorie, Audit-Log, `verlauf.php`).
+Neu sind `sql/prozeduren_uebung.sql`, `sql/prozeduren.sql`, `sql/rechte_procedures.sql`, `sql/pruefungsstil.sql` sowie Gerüste in `sql/reset.sql`, `aktionen.php` und `liste.php`. Die Stellen heißen `AUFGABE 1 (Tag 6)` bis `AUFGABE 6 (Tag 6)`.
 
-1. `git switch main`, `git pull`, dann `SOURCE sql/alles.sql;` in der `mysql`-Konsole (baut Datenbank, Views, Konten und Trigger neu auf).
-2. `sql/trigger_uebung.sql`: Trigger von Hand an einer Übungstabelle (Übungen A bis F). **Nicht in phpMyAdmin**, `DELIMITER` gibt es nur in der Konsole.
-3. `sql/reset.sql`: die Tabellen `statushistorie` und `audit_log` anlegen (`AUFGABE 1`). Spalten siehe `docs/ER-Modell.md`.
-4. `sql/trigger.sql`: die Trigger für Verlauf und Protokoll (`AUFGABE 2` bis `4`) und die beiden Prüf-Trigger (`AUFGABE 5`).
-5. `aktionen.php`: der Datenbank sagen, wer handelt (`AUFGABE 6`, `SET @benutzer_id`).
-6. `sql/views.sql` und `sql/rechte.sql`: die View `v_verlauf` und ihre Rechte (`AUFGABE 7`).
-7. `verlauf.php` und `liste.php`: Verlauf-Seite und Link in der Ticketliste (`AUFGABE 8` und `9`).
-8. Eigener Branch: `git switch -c vorname-tag05`, freiwillig bis 17:00 Uhr hochladen.
+1. `git switch main`, `git pull`, dann `SOURCE sql/alles.sql;` in der `mysql`-Konsole (baut Datenbank, Views, Konten, Trigger und Procedures neu auf).
+2. `sql/prozeduren_uebung.sql`: Procedures und eine Function von Hand an einer Übungstabelle (Übungen A bis F). **Nicht in phpMyAdmin**, `DELIMITER` gibt es nur in der Konsole.
+3. `sql/reset.sql`: die Tabelle `status_uebergang` anlegen und mit dem Workflow füllen (`AUFGABE 1`).
+4. `sql/prozeduren.sql`: `sp_status_wechsel` und `sp_ticket_uebernehmen` (`AUFGABE 2` und `3`).
+5. `sql/rechte_procedures.sql`: das Recht `EXECUTE` für Support und Entwicklung (`AUFGABE 4`).
+6. `aktionen.php`: die Funktionen rufen die Procedures mit `CALL` auf (`AUFGABE 5`).
+7. `liste.php`: Schaltflächen für Statuswechsel verarbeiten (`AUFGABE 6`).
+8. `sql/pruefungsstil.sql`: drei Aufgaben im Prüfungsstil (Wiederholung, Lösungen morgen früh).
+9. Eigener Branch: `git switch -c vorname-tag06`, freiwillig bis 17:00 Uhr hochladen.
 
-**Geschafft, wenn:** Jeder Statuswechsel automatisch in `statushistorie` und `audit_log` erscheint (zum Beispiel beim Übernehmen von Ticket 6 durch Paul Schmitt), der Verlauf des Tickets in `verlauf.php` zu sehen ist und die beiden Prüf-Trigger falsche Eingaben mit ERROR 1644 ablehnen.
+**Geschafft, wenn:** Ein unerlaubter Wechsel (zum Beispiel Ticket 2 von „Neu“ nach „Gefixt“) mit einer verständlichen Meldung abgelehnt wird, ein erlaubter Wechsel in `statushistorie` mit der richtigen Person erscheint und die Schaltflächen in `liste.php` die Procedures aufrufen.
 
 **Reihenfolge nach jedem Reset:** `SOURCE sql/alles.sql;` baut alles in einem Zug auf (nur in der `mysql`-Konsole).
 
-Hinweis: Trigger wirken erst ab dem Moment, in dem es sie gibt. Die 240 vorhandenen Tickets haben deshalb noch keinen Verlauf. Die Anwendung nutzt weiterhin die Verwaltungsverbindung für Schreibaktionen (Zwischenlösung bis Tag 6).
+Hinweis: Die Anwendung schreibt ab heute nicht mehr mit der Verwaltungsverbindung. `liste.php` ruft die Procedures mit dem Datenbankkonto der gewählten Rolle auf (Zwischenlösung von Tag 4 und 5 beendet).
 
 Die Datei `docs/ticket-vorlage.csv` ist die Vorlage, in der die User-Teams ihre Tickets sammeln.
 

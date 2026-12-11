@@ -64,14 +64,15 @@ SELECT * FROM uebung_lager;   -- 2 Zeilen: Schrauben 100, Muttern 50
 --   UPDATE uebung_lager SET bestand = bestand - 10 WHERE id = 1;
 --   SELECT artikel_id, alt, neu FROM uebung_lager_log;      -- 1 Zeile: 1, 100, 90
 
--- Gerüst (die Lücke füllst Du; die Zeilen darunter mit -- am Anfang entfernen und in die Konsole oder unter die Aufgabe schreiben):
---   DELIMITER //
---   DROP TRIGGER IF EXISTS tr_lager_au//
---   CREATE TRIGGER tr_lager_au AFTER UPDATE ON uebung_lager FOR EACH ROW
---   BEGIN
---     -- Lücke: Hat sich der Bestand geändert? Dann INSERT in uebung_lager_log.
---   END//
---   DELIMITER ;
+DELIMITER //
+DROP TRIGGER IF EXISTS tr_lager_au//
+CREATE TRIGGER tr_lager_au AFTER UPDATE ON uebung_lager FOR EACH ROW
+BEGIN
+  IF OLD.bestand <> NEW.bestand THEN
+    INSERT INTO uebung_lager_log (artikel_id, alt, neu) VALUES (NEW.id, OLD.bestand, NEW.bestand);
+  END IF;
+END//
+DELIMITER ;
 
 
 -- ÜBUNG B: Ändere beide Zeilen mit einem einzigen Befehl und zähle danach die Zeilen im Protokoll.
@@ -88,14 +89,15 @@ SELECT * FROM uebung_lager;   -- 2 Zeilen: Schrauben 100, Muttern 50
 --   SELECT bestand FROM uebung_lager WHERE id = 1;                   -- 95, unverändert
 --   SELECT COUNT(*) FROM uebung_lager_log;                           -- 3, es kam kein neuer Eintrag dazu
 
--- Gerüst (die Lücke füllst Du; die Zeilen darunter mit -- am Anfang entfernen und in die Konsole oder unter die Aufgabe schreiben):
---   DELIMITER //
---   DROP TRIGGER IF EXISTS tr_lager_bu//
---   CREATE TRIGGER tr_lager_bu BEFORE UPDATE ON uebung_lager FOR EACH ROW
---   BEGIN
---     -- Lücke: Wäre NEW.bestand kleiner als 0? Dann SIGNAL.
---   END//
---   DELIMITER ;
+DELIMITER //
+DROP TRIGGER IF EXISTS tr_lager_bu//
+CREATE TRIGGER tr_lager_bu BEFORE UPDATE ON uebung_lager FOR EACH ROW
+BEGIN
+  IF NEW.bestand < 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Der Bestand darf nicht negativ werden.';
+  END IF;
+END//
+DELIMITER ;
 
 
 -- ÜBUNG D: Trigger tr_lager_bi (BEFORE INSERT auf uebung_lager). Entferne Leerzeichen am Anfang und Ende des
@@ -103,14 +105,13 @@ SELECT * FROM uebung_lager;   -- 2 Zeilen: Schrauben 100, Muttern 50
 --   INSERT INTO uebung_lager (artikel, bestand) VALUES ('  Unterlegscheiben  ', 20);
 --   SELECT CONCAT('[', artikel, ']') FROM uebung_lager WHERE id = 3;   -- [Unterlegscheiben]
 
--- Gerüst (die Lücke füllst Du; die Zeilen darunter mit -- am Anfang entfernen und in die Konsole oder unter die Aufgabe schreiben):
---   DELIMITER //
---   DROP TRIGGER IF EXISTS tr_lager_bi//
---   CREATE TRIGGER tr_lager_bi BEFORE INSERT ON uebung_lager FOR EACH ROW
---   BEGIN
---     -- Lücke: SET NEW.artikel = ...
---   END//
---   DELIMITER ;
+DELIMITER //
+DROP TRIGGER IF EXISTS tr_lager_bi//
+CREATE TRIGGER tr_lager_bi BEFORE INSERT ON uebung_lager FOR EACH ROW
+BEGIN
+  SET NEW.artikel = TRIM(NEW.artikel);
+END//
+DELIMITER ;
 
 
 -- ÜBUNG E: Trigger und Transaktion. Welche Zahl zeigt das letzte SELECT? Probiere es aus:

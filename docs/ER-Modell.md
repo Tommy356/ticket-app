@@ -1,8 +1,9 @@
-# ER-Modell der Ticket-App (Stand Tag 5)
+# ER-Modell der Ticket-App (Stand Tag 7, Musterlösung M6)
 
 Das Modell startet bewusst klein und wächst mit dem Kurs. Am Tag 1 legst du vier Tabellen an, an Tag 2 kommt `testfall` dazu, an Tag 3 die Spalte `benutzer.db_konto` und drei Views.
 An Tag 4 kam keine neue Tabelle dazu: Dort ging es um Transaktionen (die Übungstabelle `uebung_konto` gehört nicht zum Modell).
-An Tag 5 kommen zwei Tabellen dazu: `statushistorie` und `audit_log`. Sie werden nicht von Hand befüllt, sondern von Triggern (`sql/trigger.sql`). Du legst sie in `AUFGABE 1 (Tag 5)` in `sql/reset.sql` an.
+An Tag 5 kommen zwei Tabellen dazu: `statushistorie` und `audit_log`. Sie werden nicht von Hand befüllt, sondern von Triggern (`sql/trigger.sql`). Sie stehen in `sql/reset.sql` (`AUFGABE 1 (Tag 5)`).
+An Tag 6 kommt die Tabelle `status_uebergang` dazu: der Workflow der Tickets als Daten (`sql/reset.sql`, `AUFGABE 1 (Tag 6)`). Die Procedures `sp_status_wechsel` und `sp_ticket_uebernehmen` lesen sie (`sql/prozeduren.sql`). Sie hat keine Fremdschlüssel und steht deshalb nicht im Diagramm.
 
 ## Diagramm
 
@@ -117,6 +118,19 @@ Eine View ist eine gespeicherte Abfrage. Die Oberfläche liest nur noch aus View
 | `v_entwicklung_tickets` | Entwicklung | Tickets im Status „Bestätigt“ und „In Arbeit“ |
 | `v_verlauf` (neu an Tag 5) | alle Rollen | Verlauf der Statuswechsel. Kunden sehen nur den Verlauf ihrer eigenen Tickets, Support, Entwicklung und Administrator den Verlauf aller Tickets |
 
+### status_uebergang (neu an Tag 6)
+
+Eine Zeile je erlaubtem Statuswechsel (Zustandsautomat). Alles, was nicht in der Tabelle steht, ist verboten.
+
+| Spalte | Datentyp | Regeln |
+|---|---|---|
+| von_status | VARCHAR(20) | Pflichtfeld, Teil des Primärschlüssels |
+| nach_status | VARCHAR(20) | Pflichtfeld, Teil des Primärschlüssels |
+| rolle | ENUM('Kunde','Support','Entwicklung','Admin') | Pflichtfeld. Welche Rolle den Wechsel ausführen darf |
+| kommentar_pflicht | TINYINT(1) | Pflichtfeld, Standardwert 0. Bei 1 ist der Wechsel ohne Kommentar nicht erlaubt |
+
+Inhalt (8 Zeilen): Neu → In Prüfung (Support), In Prüfung → Bestätigt (Support), In Prüfung → Abgelehnt (Support, Kommentar Pflicht), Bestätigt → In Arbeit (Entwicklung), In Arbeit → Gefixt (Entwicklung, Kommentar Pflicht), Gefixt → Verifiziert (Support), Gefixt → In Arbeit (Support, Kommentar Pflicht), Verifiziert → Geschlossen (Support).
+
 ## Datenbankkonten (neu an Tag 3)
 
 Die Konten stehen in `sql/rechte.sql`. Jedes bekommt nur die Rechte, die es braucht. Das Kennwort `kurs_pw` ist ein Testwert für den lokalen Kurs.
@@ -124,8 +138,8 @@ Die Konten stehen in `sql/rechte.sql`. Jedes bekommt nur die Rechte, die es brau
 | Konto | Gehört zu | Rechte |
 |---|---|---|
 | `u_kunde_1`, `u_kunde_2`, `u_kunde_3` | Lena Brandt, Tobias Weiss, Sofia Klein | SELECT auf `v_kunde_tickets` und `v_verlauf` |
-| `u_support` | Jonas Maier, Elif Demir | SELECT auf `v_support_tickets` und `v_verlauf` |
-| `u_entwicklung` | Paul Schmitt, Nina Roth, Felix Braun | SELECT auf `v_entwicklung_tickets` und `v_verlauf` |
+| `u_support` | Jonas Maier, Elif Demir | SELECT auf `v_support_tickets`, `v_verlauf` und `status_uebergang`, EXECUTE auf `sp_status_wechsel` (Tag 6) |
+| `u_entwicklung` | Paul Schmitt, Nina Roth, Felix Braun | SELECT auf `v_entwicklung_tickets`, `v_verlauf` und `status_uebergang`, EXECUTE auf `sp_status_wechsel` und `sp_ticket_uebernehmen` (Tag 6) |
 | `u_admin` | Alex Sommer | alle Rechte auf `ticketsystem` |
 
 Jeder Kunde hat ein eigenes Konto, damit die Datenbank selbst dafür sorgt, dass er nur seine Tickets sieht.
@@ -144,6 +158,17 @@ Die Trigger stehen in `sql/trigger.sql`. Sie gehören alle zur Tabelle `ticket`.
 
 Wer handelt, erfährt der Trigger über die Sitzungsvariable `@benutzer_id`, die die Anwendung vor der Änderung setzt (`aktionen.php`).
 
+## Procedures (neu an Tag 6)
+
+Die Procedures stehen in `sql/prozeduren.sql`, die Rechte dazu in `sql/rechte_procedures.sql`. Aufgerufen werden sie mit `CALL`.
+
+| Procedure | Parameter | Aufgabe |
+|---|---|---|
+| `sp_status_wechsel` | ticket_id, neuer_status, benutzer_id, kommentar | Wechsel prüfen (Workflow, Rolle, Kommentar), Status ändern, Kommentar schreiben, alles in einer Transaktion |
+| `sp_ticket_uebernehmen` | ticket_id, benutzer_id | Bestätigtes, freies Ticket der Entwicklung zuordnen und auf „In Arbeit“ setzen (Logik von Tag 4) |
+
+Regelverstöße melden die Procedures mit `SIGNAL SQLSTATE '45000'` und einem Text. Die Anwendung (`aktionen.php`) zeigt den Text an. Die Procedures laufen mit den Rechten ihres Erstellers (`SQL SECURITY DEFINER`): Die Konten der Rollen dürfen nicht direkt in `ticket` schreiben, aber die Procedure ausführen.
+
 ## Rollen
 
 | Rolle | Aufgabe |
@@ -156,4 +181,4 @@ Wer handelt, erfährt der Trigger über die Sitzungsvariable `@benutzer_id`, die
 ## Status eines Tickets
 
 Neu → In Prüfung → Bestätigt → In Arbeit → Gefixt → Verifiziert → Geschlossen.
-Ein Ticket kann außerdem „Abgelehnt“ werden. Welche Wechsel erlaubt sind, regeln wir an Tag 6 (Zustandsautomat). Heute schreibt ein Trigger jeden Wechsel mit.
+Ein Ticket kann außerdem „Abgelehnt“ werden. Welche Wechsel erlaubt sind und wer sie ausführen darf, steht seit Tag 6 in der Tabelle `status_uebergang` (Zustandsautomat). Die Procedure `sp_status_wechsel` prüft das, und ein Trigger schreibt jeden Wechsel mit.

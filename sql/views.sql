@@ -91,3 +91,14 @@ WHERE ersteller.db_konto = SUBSTRING_INDEX(USER(), '@', 1);
 -- Tipp: Beide Bedingungen stehen in einer WHERE-Klausel mit OR.
 --       SUBSTRING_INDEX(USER(), '@', 1) IN ('u_support', 'u_entwicklung', 'u_admin')
 -- Prüfung erst nach sql/trigger.sql und einem Statuswechsel (siehe Arbeitsauftrag). Als root siehst Du 0 Zeilen.
+
+CREATE OR REPLACE VIEW v_verlauf AS
+SELECT h.id AS eintrag_nr, h.ticket_id AS ticket_nr, t.titel, h.zeitpunkt, h.alter_status, h.neuer_status,
+       person.name AS person
+FROM statushistorie h
+JOIN ticket t ON t.id = h.ticket_id
+JOIN benutzer ersteller ON ersteller.id = t.ersteller_id
+LEFT JOIN benutzer person ON person.id = h.benutzer_id
+WHERE SUBSTRING_INDEX(USER(), '@', 1) IN ('u_support', 'u_entwicklung', 'u_admin')
+   OR ersteller.db_konto = SUBSTRING_INDEX(USER(), '@', 1);
+

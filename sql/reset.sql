@@ -9,8 +9,9 @@
 --   mysql -u root
 --   SOURCE sql/reset.sql;
 --
--- Stand Tag 05 (Musterlösung M4): Datenbank unverändert gegenüber Tag 04.
--- Neu an Tag 5 sind die Tabellen statushistorie und audit_log. Du legst sie in AUFGABE 1 (TEIL 1, nach testfall) an.
+-- Stand Tag 07 (Musterlösung M6): Neu an Tag 6 ist die Tabelle status_uebergang (TEIL 1, nach audit_log): der Workflow
+-- der Tickets als Daten. Die Procedures, die sie benutzen, stehen in sql/prozeduren.sql.
+-- Stand Tag 06 (Musterlösung M5): Neu an Tag 5 sind die Tabellen statushistorie und audit_log (TEIL 1, nach testfall).
 -- Sie werden nicht von Hand befüllt, sondern von Triggern (siehe sql/trigger.sql).
 -- Zur Erinnerung, Stand Tag 03: Musterlösung M2. Das sind die Tabellen von Tag 1 (M1), die Tabelle testfall,
 -- der größere Datenbestand (200 Tickets) und das Ergebnis des Imports von Tag 2
@@ -28,7 +29,11 @@
 SET NAMES utf8mb4;
 
 DROP DATABASE IF EXISTS ticketsystem;
-CREATE DATABASE ticketsystem CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- Collation (Sortier- und Vergleichsregel): Alle Tabellen unten sagen nur DEFAULT CHARSET=utf8mb4 und bekommen damit die
+-- Standard-Collation utf8mb4_general_ci. Die Datenbank muss dieselbe haben. Sonst bekommen die Parameter und Variablen
+-- der Procedures (Tag 6) die Collation der Datenbank, und ein Vergleich mit einer Spalte scheitert mit
+-- ERROR 1267 Illegal mix of collations. (Bis Tag 5 stand hier utf8mb4_unicode_ci; seit Tag 6 passt beides zusammen.)
+CREATE DATABASE ticketsystem CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE ticketsystem;
 
 -- ---------------------------------------------------------------------------
@@ -87,48 +92,43 @@ CREATE TABLE testfall (
   FOREIGN KEY (projekt_id) REFERENCES projekt(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- ===========================================================================
--- AUFGABE 1 (Tag 5): Lege die Tabellen statushistorie und audit_log an.   Richtzeit: 15 Minuten
--- ===========================================================================
--- Worum geht es?
---   F-07 (Statushistorie): Jeder Statuswechsel eines Tickets wird festgehalten: von welchem Status auf welchen,
---        durch wen, wann.  -> Tabelle statushistorie
---   F-08 (Audit-Log): Jede Änderung an einem Ticket wird protokolliert, auch das Löschen. Das Protokoll bleibt,
---        wenn das Ticket weg ist.  -> Tabelle audit_log
---   Beide Tabellen befüllt später kein Mensch, sondern ein Trigger (Aufgaben 2 bis 5 in sql/trigger.sql).
---
--- Was ist zu tun?
---   1. Öffne docs/ER-Modell.md und suche die Abschnitte "statushistorie" und "audit_log".
---      Dort stehen alle Spalten, Datentypen und Regeln (Pflichtfeld, darf leer sein, Standardwert).
---   2. Schreibe die beiden CREATE TABLE direkt unter diesen Kommentar, VOR TEIL 2. Die Reihenfolge ist wichtig,
---      weil die Beispieldaten in TEIL 2 danach geladen werden. Alle Tabellen verwenden
---      ENGINE=InnoDB DEFAULT CHARSET=utf8mb4.
---   3. Führe die Datei aus:  SOURCE sql/alles.sql;   (in der mysql-Konsole, im Projektordner)
---
--- Wichtig zu den Tabellen:
---   statushistorie  Zwei Fremdschlüssel: ticket_id (auf ticket) und benutzer_id (auf benutzer).
---                   Bei ticket_id soll beim Löschen eines Tickets sein Verlauf mitgelöscht werden:
---                   ON DELETE CASCADE. alter_status und benutzer_id dürfen leer (NULL) sein:
---                   Beim allerersten Eintrag eines Tickets gibt es keinen alten Status.
---   audit_log       Keine Fremdschlüssel, denn ein Protokoll muss auch dann bleiben, wenn der Datensatz
---                   gelöscht wird. aktion ist ein ENUM('INSERT','UPDATE','DELETE'). details darf leer sein.
---   Beide            zeitpunkt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, id INT AUTO_INCREMENT PRIMARY KEY.
---
--- Prüfen (in der mysql-Konsole):
---   SHOW TABLES;                           -- zeigt statushistorie und audit_log
---   DESCRIBE statushistorie;               -- Spalten und NULL-Regeln mit dem ER-Modell vergleichen
---   SELECT COUNT(*) FROM statushistorie;   -- 0
---   SELECT COUNT(*) FROM audit_log;        -- 0
---   Im Browser (http://localhost/TicketSystem/) sind danach beide Zeilen der Setup-Prüfung grün.
---
--- Typische Fehler:
---   ERROR 1215 "Cannot add foreign key constraint"  Die Tabelle ticket oder benutzer steht in der Datei weiter
---        unten oder der Datentyp stimmt nicht (INT gegen INT). Die neuen Tabellen stehen NACH ticket und benutzer.
---   ERROR 1064 (Syntaxfehler)  Komma nach der letzten Spalte, Klammer oder Semikolon vergessen.
---   Die Zeile in der Setup-Prüfung bleibt rot  Die Datei wurde nicht neu ausgeführt. SOURCE sql/alles.sql; nehmen.
--- Merke: Die 240 vorhandenen Tickets haben keinen Verlauf. Er beginnt mit dem ersten Wechsel nach dem Anlegen
--- der Trigger.
--- ===========================================================================
+-- AUFGABE 1 (Tag 5): Verlauf der Statuswechsel und Änderungsprotokoll.
+-- Beide Tabellen werden nicht von Hand befüllt, sondern von Triggern (sql/trigger.sql).
+-- statushistorie gehört zum Ticket: Wird ein Ticket gelöscht, verschwindet auch sein Verlauf (ON DELETE CASCADE).
+CREATE TABLE statushistorie (
+  id           INT AUTO_INCREMENT PRIMARY KEY,
+  ticket_id    INT NOT NULL,
+  alter_status VARCHAR(20) NULL,       -- NULL beim allerersten Eintrag eines neuen Tickets
+  neuer_status VARCHAR(20) NOT NULL,
+  benutzer_id  INT NULL,               -- wer hat gewechselt? NULL, wenn die Anwendung es nicht gesagt hat
+  zeitpunkt    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (ticket_id)   REFERENCES ticket(id) ON DELETE CASCADE,
+  FOREIGN KEY (benutzer_id) REFERENCES benutzer(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- audit_log hat bewusst keine Fremdschlüssel: Ein Protokoll muss auch dann bleiben, wenn der Datensatz
+-- gelöscht wird, und es darf nie am Schreiben scheitern.
+CREATE TABLE audit_log (
+  id           INT AUTO_INCREMENT PRIMARY KEY,
+  tabelle      VARCHAR(50) NOT NULL,
+  datensatz_id INT NOT NULL,
+  aktion       ENUM('INSERT','UPDATE','DELETE') NOT NULL,
+  benutzer_id  INT NULL,
+  zeitpunkt    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  details      VARCHAR(500) NULL       -- was wurde geändert (zusätzlich zum Anforderungsdokument)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- AUFGABE 1 (Tag 6): Der Workflow der Tickets als Tabelle (Zustandsautomat).
+-- Jede Zeile ist ein erlaubter Statuswechsel: von welchem Status nach welchem, und welche Rolle ihn ausführen darf.
+-- Alles, was hier nicht steht, ist verboten. kommentar_pflicht = 1 heißt: Ohne Kommentar ist der Wechsel nicht erlaubt.
+-- Die Procedure sp_status_wechsel (sql/prozeduren.sql) liest diese Tabelle. Ändert sich der Workflow, ändert man
+-- eine Zeile statt den Programmcode.
+-- Lege hier die Tabelle status_uebergang an und fülle sie (siehe Arbeitsauftrag, Aufgabe 1):
+--   Spalten: von_status VARCHAR(20) NOT NULL, nach_status VARCHAR(20) NOT NULL,
+--            rolle ENUM('Kunde','Support','Entwicklung','Admin') NOT NULL, kommentar_pflicht TINYINT(1) NOT NULL DEFAULT 0
+--   Primärschlüssel: (von_status, nach_status). Engine InnoDB, DEFAULT CHARSET=utf8mb4.
+--   Danach ein INSERT mit den 8 erlaubten Wechseln aus dem Arbeitsauftrag (Tabelle "Der Workflow als Daten").
+--   Tipp: Ein Primärschlüssel aus zwei Spalten: PRIMARY KEY (von_status, nach_status)
 
 
 
