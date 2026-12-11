@@ -4,7 +4,8 @@ require __DIR__ . '/db.php';
 require __DIR__ . '/aktionen.php';
 
 /**
- * Ticketliste je Rolle (Tag 3) mit der Aktion "Übernehmen" für die Entwicklung (Tag 4).
+ * Ticketliste je Rolle (Tag 3) mit der Aktion "Übernehmen" für die Entwicklung (Tag 4)
+ * und dem Link zum Verlauf eines Tickets (Tag 5).
  * Aufruf: http://localhost/TicketSystem/liste.php  (Benutzer oben auswählen)
  *
  * Ablauf:
@@ -39,13 +40,13 @@ try {
         }
     }
 
-    // AUFGABE 6a: Wurde die Seite mit POST aufgerufen (Klick auf "Übernehmen"), dann rufe
+    // Tag 4, Aufgabe 4: Wurde die Seite mit POST aufgerufen (Klick auf "Übernehmen"), dann rufe
     // ticket_uebernehmen() auf. Sie braucht die Verbindung db(), die Ticketnummer ($_POST['ticket'])
     // und die Id des gewählten Benutzers. Das Ergebnis speicherst Du in $ergebnis.
     // Mache das, bevor die Liste gelesen wird, damit sie den neuen Stand zeigt.
-    // if ($benutzer !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    //     ...
-    // }
+    if ($benutzer !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        $ergebnis = ticket_uebernehmen(db(), (int) ($_POST['ticket'] ?? 0), (int) $benutzer['id']);
+    }
 
     if ($benutzer !== null) {
         $view   = $viewJeRolle[$benutzer['rolle']];
@@ -114,6 +115,7 @@ try {
                     <th><?= h($spalte) ?></th>
                 <?php endforeach; ?>
                 <?php if ($benutzer['rolle'] === 'Entwicklung'): ?><th>Aktion</th><?php endif; ?>
+                <th>Verlauf</th>
             </tr>
             <?php foreach ($zeilen as $zeile): ?>
                 <tr>
@@ -122,12 +124,19 @@ try {
                     <?php endforeach; ?>
                     <?php if ($benutzer['rolle'] === 'Entwicklung'): ?>
                         <td>
-                            <?php // AUFGABE 6b: Zeige den Knopf nur, wenn das Ticket den Status "Bestätigt" hat und noch keinen Bearbeiter. ?>
-                            <?php // Hier kommt der Knopf hin: ein Formular mit method="post" und der Adresse liste.php?benutzer=ID
-                                  // (ID ist die Id des gewählten Benutzers), einem versteckten Feld mit dem Namen ticket
-                                  // (input type="hidden") und der Ticketnummer als Wert sowie einem Knopf "Übernehmen". ?>
+                            <?php // Tag 4, Aufgabe 5: Zeige den Knopf nur, wenn das Ticket den Status "Bestätigt" hat und noch keinen Bearbeiter. ?>
+                            <?php if ($zeile['status'] === 'Bestätigt' && $zeile['bearbeiter'] === null): ?>
+                                <form class="aktion" method="post" action="liste.php?benutzer=<?= (int) $benutzer['id'] ?>">
+                                    <input type="hidden" name="ticket" value="<?= (int) $zeile['ticket_nr'] ?>">
+                                    <button type="submit">Übernehmen</button>
+                                </form>
+                            <?php endif; ?>
                         </td>
                     <?php endif; ?>
+                    <td>
+                        <?php // AUFGABE 9 (Tag 5): Link zur Verlaufsseite mit der Ticketnummer und der gewählten Person. ?>
+                        <?php // Der Link soll so aussehen: verlauf.php?ticket=NUMMER&benutzer=ID. Tipp: wie der Knopf (Formular) oben, aber ein einfacher Link <a href="..."> mit dem Text "Verlauf". ?>
+                    </td>
                 </tr>
             <?php endforeach; ?>
         </table>

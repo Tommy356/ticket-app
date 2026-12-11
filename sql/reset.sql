@@ -9,12 +9,15 @@
 --   mysql -u root
 --   SOURCE sql/reset.sql;
 --
--- Stand Tag 04: Datenbank unverändert gegenüber Tag 03 (Musterlösung M2). An Tag 4 kommt keine neue Tabelle dazu.
+-- Stand Tag 05 (Musterlösung M4): Datenbank unverändert gegenüber Tag 04.
+-- Neu an Tag 5 sind die Tabellen statushistorie und audit_log. Du legst sie in AUFGABE 1 (TEIL 1, nach testfall) an.
+-- Sie werden nicht von Hand befüllt, sondern von Triggern (siehe sql/trigger.sql).
 -- Zur Erinnerung, Stand Tag 03: Musterlösung M2. Das sind die Tabellen von Tag 1 (M1), die Tabelle testfall,
 -- der größere Datenbestand (200 Tickets) und das Ergebnis des Imports von Tag 2
 -- (25 Testfälle, 40 Altfehler als Tickets 201 bis 240, siehe TEIL 4).
 -- Neu an Tag 3: die Spalte benutzer.db_konto (zu welchem Datenbankkonto gehört wer).
 -- Views und Datenbankkonten sind Aufgabe von Tag 3 und stehen in sql/views.sql und sql/rechte.sql.
+-- An Tag 4 kam keine neue Tabelle dazu (Transaktionen).
 --
 -- Jede Änderung an der Datenbank gehört in diese Datei. Dann lässt sich der
 -- Stand jederzeit wiederherstellen.
@@ -83,6 +86,14 @@ CREATE TABLE testfall (
   erwartetes_ergebnis TEXT NOT NULL,
   FOREIGN KEY (projekt_id) REFERENCES projekt(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- AUFGABE 1 (Tag 5): Lege die Tabellen statushistorie und audit_log an.
+-- Spalten, Datentypen und Regeln stehen in docs/ER-Modell.md (Abschnitte statushistorie und audit_log).
+-- Schreibe die beiden CREATE TABLE direkt unter diese Zeilen, vor TEIL 2. Alle Tabellen verwenden
+-- ENGINE=InnoDB DEFAULT CHARSET=utf8mb4. statushistorie braucht zwei Fremdschlüssel (ticket_id und benutzer_id).
+-- Bei ticket_id soll beim Löschen eines Tickets sein Verlauf mitgelöscht werden: ON DELETE CASCADE.
+-- Prüfung: SHOW TABLES; zeigt beide Tabellen. SELECT COUNT(*) FROM statushistorie; liefert 0.
+
 
 
 -- ---------------------------------------------------------------------------

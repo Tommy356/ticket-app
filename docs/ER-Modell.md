@@ -1,8 +1,8 @@
-# ER-Modell der Ticket-App (Stand Tag 4)
+# ER-Modell der Ticket-App (Stand Tag 5)
 
 Das Modell startet bewusst klein und wächst mit dem Kurs. Am Tag 1 legst du vier Tabellen an, an Tag 2 kommt `testfall` dazu, an Tag 3 die Spalte `benutzer.db_konto` und drei Views.
-An Tag 4 kommt keine neue Tabelle dazu: Dort geht es um Transaktionen (die Übungstabelle `uebung_konto` gehört nicht zum Modell).
-Die Tabellen `statushistorie` und `audit_log` (Tag 5) folgen später.
+An Tag 4 kam keine neue Tabelle dazu: Dort ging es um Transaktionen (die Übungstabelle `uebung_konto` gehört nicht zum Modell).
+An Tag 5 kommen zwei Tabellen dazu: `statushistorie` und `audit_log`. Sie werden nicht von Hand befüllt, sondern von Triggern (`sql/trigger.sql`). Du legst sie in `AUFGABE 1 (Tag 5)` in `sql/reset.sql` an.
 
 ## Diagramm
 
@@ -16,7 +16,11 @@ erDiagram
     ticket   ||--o{ kommentar : "hat"
     benutzer ||--o{ kommentar : "schreibt"
     projekt  ||--o{ testfall  : "hat"
+    ticket   ||--o{ statushistorie : "hat Verlauf"
+    benutzer |o--o{ statushistorie : "wechselt Status"
 ```
+
+`audit_log` hat bewusst keine Verbindung (keine Fremdschlüssel): Ein Protokoll muss auch dann bleiben, wenn der Datensatz gelöscht wird.
 
 ## Tabellen und Spalten
 
@@ -75,6 +79,33 @@ Die Spalte `id` ist überall der Primärschlüssel und zählt mit `AUTO_INCREMEN
 | titel | VARCHAR(200) | Pflichtfeld |
 | erwartetes_ergebnis | TEXT | Pflichtfeld |
 
+### statushistorie (neu an Tag 5)
+
+Je Statuswechsel eine Zeile. Gefüllt vom Trigger, nie von Hand.
+
+| Spalte | Datentyp | Regeln |
+|---|---|---|
+| id | INT | Primärschlüssel, AUTO_INCREMENT |
+| ticket_id | INT | Pflichtfeld, Fremdschlüssel auf `ticket(id)` mit `ON DELETE CASCADE` (wird das Ticket gelöscht, verschwindet sein Verlauf) |
+| alter_status | VARCHAR(20) | darf leer sein (NULL beim allerersten Eintrag eines neuen Tickets) |
+| neuer_status | VARCHAR(20) | Pflichtfeld |
+| benutzer_id | INT | darf leer sein, Fremdschlüssel auf `benutzer(id)`. Wer hat gewechselt? Leer, wenn die Anwendung es nicht gesagt hat |
+| zeitpunkt | DATETIME | Pflichtfeld, Standardwert `CURRENT_TIMESTAMP` |
+
+### audit_log (neu an Tag 5)
+
+Je Änderung an einem Ticket eine Zeile. Gefüllt vom Trigger. Keine Fremdschlüssel.
+
+| Spalte | Datentyp | Regeln |
+|---|---|---|
+| id | INT | Primärschlüssel, AUTO_INCREMENT |
+| tabelle | VARCHAR(50) | Pflichtfeld. Name der geänderten Tabelle, bei uns `ticket` |
+| datensatz_id | INT | Pflichtfeld. Id des geänderten Datensatzes |
+| aktion | ENUM('INSERT','UPDATE','DELETE') | Pflichtfeld |
+| benutzer_id | INT | darf leer sein. Wer hat geändert? |
+| zeitpunkt | DATETIME | Pflichtfeld, Standardwert `CURRENT_TIMESTAMP` |
+| details | VARCHAR(500) | darf leer sein. Was wurde geändert, zum Beispiel `status: Bestätigt -> In Arbeit` (diese Spalte kommt zusätzlich zum Anforderungsdokument dazu) |
+
 ## Views (neu an Tag 3)
 
 Eine View ist eine gespeicherte Abfrage. Die Oberfläche liest nur noch aus Views, nie direkt aus den Tabellen. Die Views stehen in `sql/views.sql`.
@@ -84,6 +115,7 @@ Eine View ist eine gespeicherte Abfrage. Die Oberfläche liest nur noch aus View
 | `v_kunde_tickets` | Kunde | Nur die eigenen Tickets (nach Datenbankkonto), Anzahl der öffentlichen Kommentare |
 | `v_support_tickets` | Support, Administrator | Alle Tickets, Anzahl aller und der internen Kommentare |
 | `v_entwicklung_tickets` | Entwicklung | Tickets im Status „Bestätigt“ und „In Arbeit“ |
+| `v_verlauf` (neu an Tag 5) | alle Rollen | Verlauf der Statuswechsel. Kunden sehen nur den Verlauf ihrer eigenen Tickets, Support, Entwicklung und Administrator den Verlauf aller Tickets |
 
 ## Datenbankkonten (neu an Tag 3)
 
@@ -91,12 +123,26 @@ Die Konten stehen in `sql/rechte.sql`. Jedes bekommt nur die Rechte, die es brau
 
 | Konto | Gehört zu | Rechte |
 |---|---|---|
-| `u_kunde_1`, `u_kunde_2`, `u_kunde_3` | Lena Brandt, Tobias Weiss, Sofia Klein | SELECT auf `v_kunde_tickets` |
-| `u_support` | Jonas Maier, Elif Demir | SELECT auf `v_support_tickets` |
-| `u_entwicklung` | Paul Schmitt, Nina Roth, Felix Braun | SELECT auf `v_entwicklung_tickets` |
+| `u_kunde_1`, `u_kunde_2`, `u_kunde_3` | Lena Brandt, Tobias Weiss, Sofia Klein | SELECT auf `v_kunde_tickets` und `v_verlauf` |
+| `u_support` | Jonas Maier, Elif Demir | SELECT auf `v_support_tickets` und `v_verlauf` |
+| `u_entwicklung` | Paul Schmitt, Nina Roth, Felix Braun | SELECT auf `v_entwicklung_tickets` und `v_verlauf` |
 | `u_admin` | Alex Sommer | alle Rechte auf `ticketsystem` |
 
 Jeder Kunde hat ein eigenes Konto, damit die Datenbank selbst dafür sorgt, dass er nur seine Tickets sieht.
+
+## Trigger (neu an Tag 5)
+
+Die Trigger stehen in `sql/trigger.sql`. Sie gehören alle zur Tabelle `ticket`.
+
+| Trigger | Zeitpunkt | Aufgabe |
+|---|---|---|
+| `tr_ticket_bi` | BEFORE INSERT | Leerzeichen im Titel entfernen, Titel unter 5 Zeichen ablehnen |
+| `tr_ticket_bu` | BEFORE UPDATE | Status „In Arbeit“ nur mit Bearbeiter erlauben |
+| `tr_ticket_ai` | AFTER INSERT | ersten Eintrag in `statushistorie` und `audit_log` schreiben |
+| `tr_ticket_au` | AFTER UPDATE | Statuswechsel in `statushistorie`, Änderungen in `audit_log` |
+| `tr_ticket_ad` | AFTER DELETE | Löschung in `audit_log` festhalten |
+
+Wer handelt, erfährt der Trigger über die Sitzungsvariable `@benutzer_id`, die die Anwendung vor der Änderung setzt (`aktionen.php`).
 
 ## Rollen
 
@@ -110,4 +156,4 @@ Jeder Kunde hat ein eigenes Konto, damit die Datenbank selbst dafür sorgt, dass
 ## Status eines Tickets
 
 Neu → In Prüfung → Bestätigt → In Arbeit → Gefixt → Verifiziert → Geschlossen.
-Ein Ticket kann außerdem „Abgelehnt“ werden. Die genauen Regeln für Wechsel behandeln wir ab Tag 5.
+Ein Ticket kann außerdem „Abgelehnt“ werden. Welche Wechsel erlaubt sind, regeln wir an Tag 6 (Zustandsautomat). Heute schreibt ein Trigger jeden Wechsel mit.

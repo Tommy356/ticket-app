@@ -53,7 +53,7 @@ Die Ticketliste ist die erste Seite der Anwendung im Browser. So rufst du sie au
 3. Oben bei „Benutzer“ eine Person auswählen, zum Beispiel Paul Schmitt (Rolle Entwicklung). Die Liste zeigt dann die Tickets, die diese Rolle sehen darf.
 
 Die Seite lässt sich auch direkt mit einem Benutzer aufrufen: `http://localhost/TicketSystem/liste.php?benutzer=ID` (statt `ID` die Nummer des Benutzers).
-Seit Tag 4 hat die Rolle Entwicklung in der Liste eine Spalte „Aktion“. Der Knopf „Übernehmen“ erscheint dort, sobald du ihn in `liste.php` eingebaut hast (siehe Aufgabe Tag 4).
+Seit Tag 4 hat die Rolle Entwicklung in der Liste eine Spalte „Aktion“ mit dem Knopf „Übernehmen“. Ab Tag 5 gibt es dort außerdem den Link „Verlauf“ (siehe Aufgabe Tag 5).
 Sieht du statt der Liste eine Fehlermeldung, hilft die Setup-Prüfung unter `http://localhost/TicketSystem/`.
 
 **Fehler 1045 „Access denied for user 'u_entwicklung'@'localhost'“:** Das Datenbankkonto dieses Benutzers gibt es bei dir noch nicht. Die Konten legt `sql/rechte.sql` an. Starte `mysql` als root im Projektordner und führe aus:
@@ -64,23 +64,25 @@ SOURCE sql/rechte.sql;
 
 Danach die Seite neu laden. Funktioniert nur ein Benutzer (zum Beispiel Lena Brandt), fehlen die übrigen Konten. Mit `SOURCE sql/alles.sql;` baust du zugleich **Datenbank, Views und Konten** neu auf.
 
-## Aufgabe Tag 4
+## Aufgabe Tag 5
 
-Stand heute: Die Dateien `sql/subselects.sql`, `sql/views.sql`, `sql/rechte.sql` und `liste.php` enthalten jetzt die Musterlösung M3 von Tag 3. `sql/reset.sql` ist unverändert.
-Neu sind `sql/transaktionen.sql`, `aktionen.php` und `test_status.php` sowie ein Knopf-Gerüst in `liste.php`.
+Stand heute: `sql/transaktionen.sql`, `aktionen.php`, `liste.php` und `test_status.php` enthalten jetzt die Musterlösung M4 von Tag 4.
+Neu sind `sql/trigger_uebung.sql`, `sql/trigger.sql`, `verlauf.php` sowie Gerüste in `sql/reset.sql`, `sql/views.sql`, `sql/rechte.sql`, `aktionen.php` und `liste.php`. Die Stellen heißen `AUFGABE 1 (Tag 5)` bis `AUFGABE 9 (Tag 5)`.
 
-1. `git switch main`, `git pull`, dann `SOURCE sql/alles.sql;` in der `mysql`-Konsole (baut Datenbank, Views und Konten neu auf).
-2. `sql/transaktionen.sql`, TEIL 1 ausführen (Übungstabelle `uebung_konto`), dann TEIL 2 und TEIL 3 von Hand in der `mysql`-Konsole: Transaktionen, `ROLLBACK`, `COMMIT`, `SAVEPOINT`, atomarer Statuswechsel. **Nicht in phpMyAdmin**, dort hält die Verbindung nicht zwischen zwei Eingaben.
-3. `sql/transaktionen.sql`, TEIL 4: zwei Konsolenfenster A und B, dasselbe Ticket gleichzeitig übernehmen: ohne Sperre, mit `SELECT ... FOR UPDATE`, mit bedingtem `UPDATE`.
-4. `aktionen.php`: die Funktion `ticket_uebernehmen()` bauen (AUFGABE 5a bis 5d in der Datei).
-5. `liste.php`: die Übernehmen-Aktion einbauen (AUFGABE 6a und 6b in der Datei). Als Paul Schmitt (Entwicklung) erscheint dann bei bestätigten Tickets ein Knopf „Übernehmen“.
-6. Eigener Branch: `git switch -c vorname-tag04`, freiwillig bis 17:00 Uhr hochladen.
+1. `git switch main`, `git pull`, dann `SOURCE sql/alles.sql;` in der `mysql`-Konsole (baut Datenbank, Views, Konten und Trigger neu auf).
+2. `sql/trigger_uebung.sql`: Trigger von Hand an einer Übungstabelle (Übungen A bis F). **Nicht in phpMyAdmin**, `DELIMITER` gibt es nur in der Konsole.
+3. `sql/reset.sql`: die Tabellen `statushistorie` und `audit_log` anlegen (`AUFGABE 1`). Spalten siehe `docs/ER-Modell.md`.
+4. `sql/trigger.sql`: die Trigger für Verlauf und Protokoll (`AUFGABE 2` bis `4`) und die beiden Prüf-Trigger (`AUFGABE 5`).
+5. `aktionen.php`: der Datenbank sagen, wer handelt (`AUFGABE 6`, `SET @benutzer_id`).
+6. `sql/views.sql` und `sql/rechte.sql`: die View `v_verlauf` und ihre Rechte (`AUFGABE 7`).
+7. `verlauf.php` und `liste.php`: Verlauf-Seite und Link in der Ticketliste (`AUFGABE 8` und `9`).
+8. Eigener Branch: `git switch -c vorname-tag05`, freiwillig bis 17:00 Uhr hochladen.
 
-**Geschafft, wenn:** Der Knopf ein Ticket für Paul Schmitt übernimmt (Status „In Arbeit“, Bearbeiter Paul Schmitt, ein interner Kommentar „Ticket übernommen.“), ein zweiter Klick auf dasselbe Ticket durch Nina Roth eine Meldung statt einer Änderung liefert und der Zwei-Fenster-Test das erwartete Ergebnis zeigt (bei `FOR UPDATE` wartet B und sieht danach den neuen Stand).
+**Geschafft, wenn:** Jeder Statuswechsel automatisch in `statushistorie` und `audit_log` erscheint (zum Beispiel beim Übernehmen von Ticket 6 durch Paul Schmitt), der Verlauf des Tickets in `verlauf.php` zu sehen ist und die beiden Prüf-Trigger falsche Eingaben mit ERROR 1644 ablehnen.
 
 **Reihenfolge nach jedem Reset:** `SOURCE sql/alles.sql;` baut alles in einem Zug auf (nur in der `mysql`-Konsole).
 
-Hinweis: Die Datenbank-Konten der Rollen dürfen nur lesen (Tag 3). Die Schreibaktionen dieses Tages nutzen deshalb vorläufig die Verwaltungsverbindung `db()` und prüfen die Rolle im Programm. Das ist eine Zwischenlösung. An Tag 6 übernehmen gespeicherte Prozeduren diese Aufgabe.
+Hinweis: Trigger wirken erst ab dem Moment, in dem es sie gibt. Die 240 vorhandenen Tickets haben deshalb noch keinen Verlauf. Die Anwendung nutzt weiterhin die Verwaltungsverbindung für Schreibaktionen (Zwischenlösung bis Tag 6).
 
 Die Datei `docs/ticket-vorlage.csv` ist die Vorlage, in der die User-Teams ihre Tickets sammeln.
 

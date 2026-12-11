@@ -51,3 +51,9 @@ GRANT ALL PRIVILEGES ON ticketsystem.* TO 'u_admin'@'localhost';
 --   SELECT COUNT(*) FROM v_kunde_tickets;   -- 64
 --   SELECT * FROM ticket LIMIT 1;           -- Fehler 1142, das Konto darf die Tabelle nicht lesen
 --   SELECT * FROM v_support_tickets;        -- Fehler 1142, auch diese View ist tabu
+
+
+-- AUFGABE 7 (Tag 5, zweiter Teil): Vergib das Leserecht auf die View v_verlauf.
+--   u_kunde_1, u_kunde_2, u_kunde_3, u_support, u_entwicklung : SELECT auf v_verlauf
+--   u_admin hat schon alle Rechte auf die Datenbank.
+-- Die View selbst filtert, wer welche Zeilen sieht (siehe sql/views.sql).

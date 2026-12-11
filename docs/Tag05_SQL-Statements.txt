@@ -1,0 +1,164 @@
+Tag 05 - SQL-Statements aus der Präsentation
+Zum Kopieren und Einfügen in die mysql-Konsole (nicht in phpMyAdmin: DELIMITER gibt es nur in der Konsole).
+Die Übungstabelle uebung_lager legt sql/trigger_uebung.sql an. Die Tabellen und Trigger des Tickets legt sql/alles.sql an.
+Trigger stehen hier mit CREATE OR REPLACE TRIGGER (statt CREATE TRIGGER wie auf den Folien), damit sie sich mehrfach einfügen lassen.
+Folien 18 und 19 sind ein einziger Trigger und stehen hier zusammengesetzt bei Folie 18.
+Nicht enthalten: Folie 1 und 13 (nur Schema), Folie 15 (Fragment ohne CREATE TRIGGER) sowie Folie 5, 26 und 27 (PHP und HTML).
+
+
+Folie 06 - Musterlösung M4: bedingtes UPDATE
+------------------------------------------------------------
+-- 4c: Prüfen und Schreiben in einem Befehl
+UPDATE ticket
+   SET bearbeiter_id = 6, status = 'In Arbeit'
+ WHERE id = 6
+   AND bearbeiter_id IS NULL
+   AND status = 'Bestätigt';
+
+SELECT ROW_COUNT();
+-- 1 = Ticket übernommen
+-- 0 = zu spät, jemand war schneller
+
+
+Folie 09 - Das Problem: Wer hat das geändert?
+------------------------------------------------------------
+-- Statuswechsel in PHP, an fünf Stellen im Programm:
+UPDATE ticket SET status = 'In Arbeit' WHERE id = 6;
+-- Ein Eintrag in die Historie? Vergessen.
+-- Der Kollege ändert direkt in der Konsole: kein Eintrag.
+
+
+Folie 11 - Aufbau: CREATE TRIGGER
+------------------------------------------------------------
+DELIMITER //
+
+CREATE OR REPLACE TRIGGER tr_ticket_ad
+  AFTER DELETE ON ticket
+  FOR EACH ROW
+BEGIN
+  INSERT INTO audit_log
+    (tabelle, datensatz_id, aktion, benutzer_id, details)
+  VALUES
+    ('ticket', OLD.id, 'DELETE', @benutzer_id,
+     CONCAT('Titel: ', OLD.titel));
+END//
+
+DELIMITER ;
+
+
+Folie 14 - DELIMITER und BEGIN ... END
+------------------------------------------------------------
+DELIMITER //
+
+CREATE OR REPLACE TRIGGER tr_lager_bi
+  BEFORE INSERT ON uebung_lager
+  FOR EACH ROW
+BEGIN
+  SET NEW.artikel = TRIM(NEW.artikel);
+END//
+
+DELIMITER ;
+
+
+Folie 16 - Trigger ansehen und löschen
+------------------------------------------------------------
+SHOW TRIGGERS;
+
+SHOW CREATE TRIGGER tr_ticket_au\G
+
+SELECT trigger_name, action_timing, event_manipulation
+  FROM information_schema.triggers
+ WHERE trigger_schema = 'ticketsystem'
+   AND event_object_table = 'ticket';
+
+DROP TRIGGER IF EXISTS tr_ticket_au;
+-- Danach den Trigger mit Folie 18 wieder anlegen.
+
+
+Folie 18 - Trigger: Statushistorie (Folie 18 und 19 zusammen)
+------------------------------------------------------------
+DELIMITER //
+
+CREATE OR REPLACE TRIGGER tr_ticket_au
+  AFTER UPDATE ON ticket FOR EACH ROW
+BEGIN
+  DECLARE v_aenderung VARCHAR(500);
+
+  IF OLD.status <> NEW.status THEN
+    INSERT INTO statushistorie
+      (ticket_id, alter_status, neuer_status, benutzer_id)
+    VALUES
+      (NEW.id, OLD.status, NEW.status, @benutzer_id);
+  END IF;
+
+  SET v_aenderung = CONCAT_WS('; ',
+    IF(OLD.status <> NEW.status,
+       CONCAT('status: ', OLD.status, ' -> ', NEW.status), NULL),
+    IF(NOT (OLD.bearbeiter_id <=> NEW.bearbeiter_id),
+       CONCAT('bearbeiter_id: ', IFNULL(OLD.bearbeiter_id,'leer'),
+              ' -> ', IFNULL(NEW.bearbeiter_id,'leer')), NULL),
+    IF(OLD.titel <> NEW.titel, 'titel geaendert', NULL));
+  IF v_aenderung <> '' THEN
+    INSERT INTO audit_log (tabelle, datensatz_id, aktion,
+                           benutzer_id, details)
+    VALUES ('ticket', NEW.id, 'UPDATE', @benutzer_id, v_aenderung);
+  END IF;
+END//
+
+DELIMITER ;
+
+
+Folie 20 - Wer hat es getan? @benutzer_id
+------------------------------------------------------------
+-- Die Datenbank sieht nur ein Konto:
+SELECT USER();             -- root@localhost
+
+-- Deshalb sagt die Anwendung, wer handelt:
+SET @benutzer_id = 6;
+
+UPDATE ticket SET status = 'In Arbeit' WHERE id = 6;
+-- Der Trigger liest @benutzer_id und schreibt 6.
+
+
+Folie 21 - BEFORE-Trigger: Regeln prüfen
+------------------------------------------------------------
+DELIMITER //
+
+CREATE OR REPLACE TRIGGER tr_ticket_bi BEFORE INSERT ON ticket
+  FOR EACH ROW
+BEGIN
+  SET NEW.titel = TRIM(NEW.titel);
+  IF CHAR_LENGTH(NEW.titel) < 5 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT =
+      'Der Titel muss mindestens 5 Zeichen lang sein.';
+  END IF;
+END//
+
+DELIMITER ;
+
+
+Folie 22 - Trigger und Transaktionen
+------------------------------------------------------------
+START TRANSACTION;
+SET @benutzer_id = 6;
+UPDATE ticket SET status = 'Erledigt' WHERE id = 241;
+-- statushistorie: 4 Zeilen (eine neue)
+ROLLBACK;
+-- statushistorie: wieder 3 Zeilen
+
+
+Folie 25 - View v_verlauf und Rechte
+------------------------------------------------------------
+CREATE OR REPLACE VIEW v_verlauf AS
+SELECT h.id AS eintrag_nr, h.ticket_id AS ticket_nr,
+       t.titel, h.zeitpunkt, h.alter_status,
+       h.neuer_status, person.name AS person
+FROM statushistorie h
+JOIN ticket t ON t.id = h.ticket_id
+JOIN benutzer ersteller ON ersteller.id = t.ersteller_id
+LEFT JOIN benutzer person ON person.id = h.benutzer_id
+WHERE SUBSTRING_INDEX(USER(), '@', 1)
+        IN ('u_support', 'u_entwicklung', 'u_admin')
+   OR ersteller.db_konto = SUBSTRING_INDEX(USER(), '@', 1);
+
+GRANT SELECT ON ticketsystem.v_verlauf TO 'u_kunde_1'@'localhost';
