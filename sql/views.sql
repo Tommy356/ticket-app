@@ -71,3 +71,23 @@ WHERE ersteller.db_konto = SUBSTRING_INDEX(USER(), '@', 1);
 -- ZUSATZ (für Schnelle): v_kunde_kommentare – die öffentlichen Kommentare der eigenen Tickets.
 -- Spalten: ticket_nr, autor (Name), text, erstellt_am. Gleiche Regel wie in v_kunde_tickets.
 -- Denke daran, dem Kundenkonto dafür in sql/rechte.sql das SELECT-Recht zu geben.
+
+
+-- ---------------------------------------------------------------------------
+-- AUFGABE 7 (Tag 5, erster Teil): v_verlauf – der Verlauf der Statuswechsel eines Tickets.   Richtzeit: 15 Minuten
+-- ---------------------------------------------------------------------------
+-- Warum eine View? Der Verlauf soll nicht jeder sehen. Du löst das wie an Tag 3 (v_kunde_tickets): Die View
+-- filtert nach dem Datenbankkonto, mit dem sich die Anwendung verbindet. Im zweiten Teil (sql/rechte.sql) geben wir
+-- den Konten das Leserecht auf die View, aber nicht auf die Tabelle statushistorie.
+-- Aufbau: CREATE OR REPLACE VIEW v_verlauf AS SELECT ... FROM statushistorie sh JOIN ticket t ... LEFT JOIN benutzer ...
+--   Warum LEFT JOIN auf benutzer? statushistorie.benutzer_id darf leer sein. Ein normaler JOIN würde
+--   diese Zeilen verlieren. Beim Ersteller des Tickets (für den Kunden-Filter) genügt ein normaler JOIN.
+-- Spalten (in dieser Reihenfolge): eintrag_nr (= statushistorie.id), ticket_nr (= ticket.id), titel,
+--   zeitpunkt, alter_status, neuer_status, person (Name der Person, auch wenn leer, siehe LEFT JOIN).
+-- Wer was sehen darf (wie bei den anderen Views, Tag 3):
+--   - Support, Entwicklung und Administrator (Konten u_support, u_entwicklung, u_admin) sehen den Verlauf aller Tickets.
+--   - Ein Kunde sieht nur den Verlauf seiner eigenen Tickets: benutzer.db_konto des Erstellers muss gleich
+--     SUBSTRING_INDEX(USER(), '@', 1) sein.
+-- Tipp: Beide Bedingungen stehen in einer WHERE-Klausel mit OR.
+--       SUBSTRING_INDEX(USER(), '@', 1) IN ('u_support', 'u_entwicklung', 'u_admin')
+-- Prüfung erst nach sql/trigger.sql und einem Statuswechsel (siehe Arbeitsauftrag). Als root siehst Du 0 Zeilen.

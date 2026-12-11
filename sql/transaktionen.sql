@@ -45,12 +45,33 @@ SELECT @@autocommit AS autocommit;
 -- den Zwischenstand und mache dann alles mit ROLLBACK rückgängig.
 -- Erwartet: Im Zwischenstand Anna 400 und Ben 300, nach ROLLBACK wieder Anna 500 und Ben 200.
 
+START TRANSACTION;
+UPDATE uebung_konto SET stand = stand - 100 WHERE inhaber = 'Anna';
+UPDATE uebung_konto SET stand = stand + 100 WHERE inhaber = 'Ben';
+SELECT inhaber, stand FROM uebung_konto;   -- Anna 400, Ben 300 (nur in dieser Sitzung sichtbar)
+ROLLBACK;
+SELECT inhaber, stand FROM uebung_konto;   -- Anna 500, Ben 200
+
+
 -- AUFGABE 2b: Dieselbe Überweisung, diesmal mit COMMIT.
 -- Erwartet: Anna 400 und Ben 300, dauerhaft gespeichert.
+
+START TRANSACTION;
+UPDATE uebung_konto SET stand = stand - 100 WHERE inhaber = 'Anna';
+UPDATE uebung_konto SET stand = stand + 100 WHERE inhaber = 'Ben';
+COMMIT;
+SELECT inhaber, stand FROM uebung_konto;   -- Anna 400, Ben 300
+
 
 -- AUFGABE 2c: Ohne START TRANSACTION. Ziehe Anna mit einem einzelnen UPDATE 50 Euro ab und
 -- versuche danach ein ROLLBACK. Was steht danach bei Anna? Schreibe die Antwort als Kommentar darunter.
 -- Erwartet: Anna 350. Das ROLLBACK bewirkt nichts, weil autocommit jede einzelne Änderung sofort speichert.
+
+UPDATE uebung_konto SET stand = stand - 50 WHERE inhaber = 'Anna';
+ROLLBACK;
+SELECT inhaber, stand FROM uebung_konto;   -- Anna 350
+-- Antwort: Ohne START TRANSACTION speichert autocommit jedes einzelne UPDATE sofort. Es gibt nichts zurückzurollen.
+
 
 -- AUFGABE 2d: Die Falle mit CREATE TABLE. Öffne eine Transaktion, erhöhe Bens Stand um 1000,
 -- lege dann eine beliebige Tabelle an (CREATE TABLE uebung_tmp (x INT);) und mache ein ROLLBACK.
@@ -58,10 +79,28 @@ SELECT @@autocommit AS autocommit;
 -- Erwartet: Ben 1300. Befehle, die Tabellen anlegen oder ändern (DDL), beenden eine offene
 -- Transaktion automatisch mit COMMIT (impliziter Commit).
 
+START TRANSACTION;
+UPDATE uebung_konto SET stand = stand + 1000 WHERE inhaber = 'Ben';
+CREATE TABLE uebung_tmp (x INT);   -- beendet die Transaktion mit COMMIT
+ROLLBACK;                          -- wirkungslos
+SELECT inhaber, stand FROM uebung_konto;   -- Ben 1300
+DROP TABLE uebung_tmp;
+
+
 -- AUFGABE 2e: SAVEPOINT. Öffne eine Transaktion, setze Annas Stand auf 0, lege einen Haltepunkt
 -- an (SAVEPOINT nach_anna;), setze dann Bens Stand auf 0 und gehe mit ROLLBACK TO SAVEPOINT nach_anna;
 -- zum Haltepunkt zurück. Zeige den Stand. Beende die Transaktion mit ROLLBACK.
 -- Erwartet: nach ROLLBACK TO: Anna 0 und Ben 1300. Nach dem abschließenden ROLLBACK: Anna 350 und Ben 1300.
+
+START TRANSACTION;
+UPDATE uebung_konto SET stand = 0 WHERE inhaber = 'Anna';
+SAVEPOINT nach_anna;
+UPDATE uebung_konto SET stand = 0 WHERE inhaber = 'Ben';
+ROLLBACK TO SAVEPOINT nach_anna;
+SELECT inhaber, stand FROM uebung_konto;   -- Anna 0, Ben 1300
+ROLLBACK;
+SELECT inhaber, stand FROM uebung_konto;   -- Anna 350, Ben 1300
+
 
 -- ---------------------------------------------------------------------------
 -- TEIL 3: Atomarer Statuswechsel (Anforderung F-06)
@@ -77,9 +116,26 @@ SELECT @@autocommit AS autocommit;
 -- Erwartet: Fehler 1452. Im ersten SELECT steht (nur in Deiner Sitzung!) noch 'Gefixt', nach ROLLBACK wieder 'In Arbeit'.
 -- Merke: MariaDB rollt bei einem Fehler nur den fehlgeschlagenen Befehl zurück, nicht die ganze Transaktion.
 
+START TRANSACTION;
+UPDATE ticket SET status = 'Gefixt' WHERE id = 9;
+INSERT INTO kommentar (ticket_id, benutzer_id, text, intern) VALUES (9, 999, 'Fehler behoben, bitte prüfen.', 1);
+-- ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails ...
+SELECT id, status FROM ticket WHERE id = 9;   -- Gefixt (der UPDATE gilt noch in dieser Transaktion)
+ROLLBACK;
+SELECT id, status FROM ticket WHERE id = 9;   -- In Arbeit
+
+
 -- AUFGABE 3b: Der Erfolgsfall. Dieselben Schritte, aber mit benutzer_id 6 und mit COMMIT.
 -- Prüfe danach Status und Kommentare von Ticket 9.
 -- Erwartet: Ticket 9 hat den Status 'Gefixt', die Zahl der Kommentare insgesamt steigt von 337 auf 338.
+
+START TRANSACTION;
+UPDATE ticket SET status = 'Gefixt' WHERE id = 9;
+INSERT INTO kommentar (ticket_id, benutzer_id, text, intern) VALUES (9, 6, 'Fehler behoben, bitte prüfen.', 1);
+COMMIT;
+SELECT id, status FROM ticket WHERE id = 9;       -- Gefixt
+SELECT COUNT(*) FROM kommentar;                    -- 338
+
 
 -- ---------------------------------------------------------------------------
 -- TEIL 4: Zwei Sitzungen gleichzeitig (Anforderung F-05)
@@ -100,6 +156,10 @@ SELECT @@autocommit AS autocommit;
 -- Erwartet: Beide SELECTs zeigen 'Bestätigt' ohne Bearbeiter. Bei B kommt keine Fehlermeldung.
 -- Am Ende ist Nina (7) Bearbeiterin, Pauls Übernahme ist still verloren gegangen (lost update).
 
+-- Antwort: Nina Roth (7). Beide haben gelesen, bevor einer geschrieben hat, und beide hielten das Ticket
+-- für frei. B hat Pauls Änderung überschrieben, ohne dass jemand eine Fehlermeldung bekam.
+
+
 -- AUFGABE 4b: Szenario 2, mit Sperre (SELECT ... FOR UPDATE). Zuerst Ticket 6 zurückstellen. Dann:
 --   A: START TRANSACTION;  A: SELECT id, status, bearbeiter_id FROM ticket WHERE id = 6 FOR UPDATE;
 --   B: START TRANSACTION;  B: SELECT id, status, bearbeiter_id FROM ticket WHERE id = 6 FOR UPDATE;
@@ -111,6 +171,10 @@ SELECT @@autocommit AS autocommit;
 -- und weiß: Das Ticket ist weg. B beendet seine Transaktion mit ROLLBACK, ohne etwas zu ändern.
 -- Wartet B länger als 50 Sekunden, kommt ERROR 1205 (Lock wait timeout exceeded).
 
+-- Antwort: B wartet, weil A die Zeile gesperrt hat. Nach A's COMMIT liefert B's SELECT den neuen Stand
+-- (In Arbeit, Bearbeiter 6). B erkennt, dass das Ticket vergeben ist, und bricht mit ROLLBACK ab.
+
+
 -- AUFGABE 4c: Szenario 3, bedingtes UPDATE ohne eigene Sperre. Zuerst Ticket 6 zurückstellen. Dann in
 -- Fenster A und B nacheinander (ohne START TRANSACTION, jeder Befehl ist ein einzelnes UPDATE):
 --   UPDATE ticket SET bearbeiter_id = 6, status = 'In Arbeit'
@@ -118,6 +182,10 @@ SELECT @@autocommit AS autocommit;
 --   SELECT ROW_COUNT();
 -- (in B mit bearbeiter_id = 7). Wie viele Zeilen werden geändert? Was heißt das für B?
 -- Erwartet: A ändert 1 Zeile, B ändert 0 Zeilen. 0 bedeutet: Das Ticket war schon vergeben.
+
+-- Antwort: ROW_COUNT() ist bei A 1 und bei B 0. Die Prüfung steckt in der WHERE-Bedingung des UPDATE,
+-- deshalb kann nichts dazwischenkommen. B weiß am Ergebnis 0, dass die Übernahme nicht geklappt hat.
+
 
 -- ---------------------------------------------------------------------------
 -- ZUSATZ (für Schnelle)
@@ -142,3 +210,6 @@ SELECT @@autocommit AS autocommit;
 --   SELECT id FROM ticket WHERE status = 'Bestätigt' AND bearbeiter_id IS NULL ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED;
 -- Probiere es in A und in B nacheinander, ohne COMMIT in A. Welche Tickets bekommen A und B?
 -- Erwartet: A bekommt das kleinste freie Ticket, B das nächste. SKIP LOCKED überspringt gesperrte Zeilen.
+
+-- ZUSATZ B, Antwort: Bei READ COMMITTED sieht das zweite SELECT in A den neuen Status 'Verifiziert'. Bei
+-- REPEATABLE READ sieht A in der ganzen Transaktion immer denselben Stand wie beim ersten Lesen.
