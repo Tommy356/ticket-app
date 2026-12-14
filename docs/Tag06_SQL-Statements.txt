@@ -35,6 +35,7 @@ CALL sp_regal_zeigen();
 
 Folie 12 - Parameter: IN, OUT, INOUT
 ------------------------------------------------------------
+DELIMITER //
 CREATE PROCEDURE sp_zubuchen(IN p_artikel VARCHAR(50), IN p_menge INT)
 BEGIN
   UPDATE uebung_regal SET bestand = bestand + p_menge
@@ -46,6 +47,7 @@ BEGIN
   SET p_bestand = NULL;
   SELECT bestand INTO p_bestand FROM uebung_regal WHERE artikel = p_artikel;
 END//
+DELIMITER ;
 
 CALL sp_zubuchen('Schrauben', 20);
 CALL sp_bestand('Muttern', @b);
@@ -53,6 +55,7 @@ SELECT @b;   -- 50
 
 Folie 13 - Variablen und Ablaufsteuerung
 ------------------------------------------------------------
+DELIMITER //
 CREATE PROCEDURE sp_regal_status(IN p_artikel VARCHAR(50))
 BEGIN
   DECLARE v_bestand INT DEFAULT 0;
@@ -68,21 +71,41 @@ BEGIN
   END IF;
   SELECT p_artikel AS artikel, v_bestand AS bestand, v_text AS ampel;
 END//
+DELIMITER ;
 
 Folie 14 - Fehler melden: SIGNAL
 ------------------------------------------------------------
-IF p_menge <= 0 THEN
-  SIGNAL SQLSTATE '45000'
-    SET MESSAGE_TEXT = 'Die Menge muss größer als 0 sein.';
-END IF;
+DELIMITER //
+CREATE PROCEDURE sp_entnehmen(IN p_artikel VARCHAR(50), IN p_menge INT)
+BEGIN
+  DECLARE v_bestand INT;
+  IF p_menge <= 0 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Die Menge muss größer als 0 sein.';
+  END IF;
+  SELECT bestand INTO v_bestand FROM uebung_regal WHERE artikel = p_artikel;
+  IF v_bestand IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Den Artikel gibt es nicht.';
+  ELSEIF v_bestand < p_menge THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Nicht genug Bestand.';
+  ELSE
+    UPDATE uebung_regal SET bestand = bestand - p_menge WHERE artikel = p_artikel;
+  END IF;
+END//
+DELIMITER ;
 
--- Text mit Werten: erst in einer Variable bauen
-SET v_meldung = CONCAT('Der Wechsel von ', v_status,
-                       ' nach ', p_neuer_status, ' ist nicht erlaubt.');
+CALL sp_entnehmen('Muttern', 70);   -- ERROR 1644 (45000): Nicht genug Bestand.
+CALL sp_entnehmen('Muttern', 0);    -- ERROR 1644 (45000): Die Menge muss größer als 0 sein.
+CALL sp_entnehmen('Muttern', 20);
+SELECT bestand FROM uebung_regal WHERE artikel = 'Muttern';   -- 30
+
+-- Meldung mit Werten: den Text erst in einer Variable bauen (DECLARE v_meldung VARCHAR(200);)
+SET v_meldung = CONCAT('Nicht genug Bestand: ', v_bestand);
 SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_meldung;
 
 Folie 15 - Fehler behandeln: Handler und Transaktion
 ------------------------------------------------------------
+DELIMITER //
 CREATE PROCEDURE sp_umlagern(IN p_von VARCHAR(50), IN p_nach VARCHAR(50), IN p_menge INT)
 BEGIN
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
@@ -98,9 +121,11 @@ BEGIN
   END IF;
   COMMIT;
 END//
+DELIMITER ;
 
 Folie 16 - Functions
 ------------------------------------------------------------
+DELIMITER //
 CREATE FUNCTION fn_bestandsampel(p_bestand INT)
   RETURNS VARCHAR(10) DETERMINISTIC
 BEGIN
@@ -110,6 +135,7 @@ BEGIN
            ELSE 'ok'
          END;
 END//
+DELIMITER ;
 
 SELECT artikel, bestand, fn_bestandsampel(bestand) AS ampel
   FROM uebung_regal ORDER BY id;
