@@ -1,0 +1,183 @@
+Tag 06 - SQL-Statements aus der Präsentation
+Zum Kopieren und Einfügen in die mysql-Konsole (nicht in phpMyAdmin: DELIMITER gibt es nur in der Konsole).
+Die Übungstabelle uebung_regal legt sql/prozeduren_uebung.sql an (TEIL 1). Die Tabellen, Trigger und Procedures des Tickets legt sql/alles.sql an.
+Procedures stehen hier unverändert wie auf den Folien (CREATE PROCEDURE). Zum mehrfachen Einfügen vorher DROP PROCEDURE IF EXISTS name; oder CREATE OR REPLACE PROCEDURE benutzen.
+Nicht enthalten: PHP-Folien (Folie 24) und Folien ohne Code.
+Alle Beispiele wurden mit MariaDB 10.11 getestet, nicht mit XAMPP (10.4.28).
+
+
+Folie 07 - Prüfungsstil: HAVING
+------------------------------------------------------------
+SELECT b.name, COUNT(*) AS anzahl
+  FROM ticket t
+  JOIN benutzer b ON b.id = t.bearbeiter_id
+ GROUP BY b.id, b.name
+HAVING COUNT(*) > 30
+ ORDER BY anzahl DESC;
+
+Folie 09 - Das Problem: Regeln stehen überall
+------------------------------------------------------------
+-- als root in der Konsole:
+UPDATE ticket SET status = 'Gefixt' WHERE id = 1;
+-- Das geht durch: Kein Trigger verbietet den Sprung.
+
+Folie 11 - Aufbau: CREATE PROCEDURE und CALL
+------------------------------------------------------------
+DELIMITER //
+CREATE PROCEDURE sp_regal_zeigen()
+BEGIN
+  SELECT id, artikel, bestand
+    FROM uebung_regal ORDER BY id;
+END//
+DELIMITER ;
+
+CALL sp_regal_zeigen();
+
+Folie 12 - Parameter: IN, OUT, INOUT
+------------------------------------------------------------
+CREATE PROCEDURE sp_zubuchen(IN p_artikel VARCHAR(50), IN p_menge INT)
+BEGIN
+  UPDATE uebung_regal SET bestand = bestand + p_menge
+   WHERE artikel = p_artikel;
+END//
+
+CREATE PROCEDURE sp_bestand(IN p_artikel VARCHAR(50), OUT p_bestand INT)
+BEGIN
+  SET p_bestand = NULL;
+  SELECT bestand INTO p_bestand FROM uebung_regal WHERE artikel = p_artikel;
+END//
+
+CALL sp_zubuchen('Schrauben', 20);
+CALL sp_bestand('Muttern', @b);
+SELECT @b;   -- 50
+
+Folie 13 - Variablen und Ablaufsteuerung
+------------------------------------------------------------
+CREATE PROCEDURE sp_regal_status(IN p_artikel VARCHAR(50))
+BEGIN
+  DECLARE v_bestand INT DEFAULT 0;
+  DECLARE v_text VARCHAR(10);
+  SELECT bestand INTO v_bestand
+    FROM uebung_regal WHERE artikel = p_artikel;
+  IF v_bestand = 0 THEN
+    SET v_text = 'leer';
+  ELSEIF v_bestand <= 20 THEN
+    SET v_text = 'knapp';
+  ELSE
+    SET v_text = 'ok';
+  END IF;
+  SELECT p_artikel AS artikel, v_bestand AS bestand, v_text AS ampel;
+END//
+
+Folie 14 - Fehler melden: SIGNAL
+------------------------------------------------------------
+IF p_menge <= 0 THEN
+  SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Die Menge muss größer als 0 sein.';
+END IF;
+
+-- Text mit Werten: erst in einer Variable bauen
+SET v_meldung = CONCAT('Der Wechsel von ', v_status,
+                       ' nach ', p_neuer_status, ' ist nicht erlaubt.');
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_meldung;
+
+Folie 15 - Fehler behandeln: Handler und Transaktion
+------------------------------------------------------------
+CREATE PROCEDURE sp_umlagern(IN p_von VARCHAR(50), IN p_nach VARCHAR(50), IN p_menge INT)
+BEGIN
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+  START TRANSACTION;
+  UPDATE uebung_regal SET bestand = bestand - p_menge WHERE artikel = p_von;
+  UPDATE uebung_regal SET bestand = bestand + p_menge WHERE artikel = p_nach;
+  IF ROW_COUNT() = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Den Zielartikel gibt es nicht.';
+  END IF;
+  COMMIT;
+END//
+
+Folie 16 - Functions
+------------------------------------------------------------
+CREATE FUNCTION fn_bestandsampel(p_bestand INT)
+  RETURNS VARCHAR(10) DETERMINISTIC
+BEGIN
+  RETURN CASE
+           WHEN p_bestand <= 0  THEN 'leer'
+           WHEN p_bestand <= 20 THEN 'knapp'
+           ELSE 'ok'
+         END;
+END//
+
+SELECT artikel, bestand, fn_bestandsampel(bestand) AS ampel
+  FROM uebung_regal ORDER BY id;
+
+Folie 17 - Procedures ansehen und löschen
+------------------------------------------------------------
+SHOW PROCEDURE STATUS WHERE Db = 'ticketsystem';
+SHOW FUNCTION STATUS WHERE Db = 'ticketsystem';
+SHOW CREATE PROCEDURE sp_status_wechsel\G
+
+SELECT routine_name, routine_type, security_type
+  FROM information_schema.routines
+ WHERE routine_schema = 'ticketsystem';
+
+DROP PROCEDURE IF EXISTS sp_regal_status;
+
+Folie 21 - sp_status_wechsel: der Code
+------------------------------------------------------------
+START TRANSACTION;
+SET @benutzer_id = p_benutzer_id;
+
+SELECT status INTO v_status FROM ticket
+ WHERE id = p_ticket_id FOR UPDATE;
+IF v_status IS NULL THEN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Das Ticket gibt es nicht.';
+END IF;
+
+SELECT rolle, kommentar_pflicht INTO v_noetig, v_pflicht
+  FROM status_uebergang
+ WHERE von_status = v_status AND nach_status = p_neuer_status;
+IF v_noetig IS NULL THEN
+  SET v_meldung = CONCAT('Der Wechsel von ', v_status, ' nach ',
+                         p_neuer_status, ' ist nicht erlaubt.');
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_meldung;
+END IF;
+
+UPDATE ticket SET status = p_neuer_status WHERE id = p_ticket_id;
+COMMIT;
+
+Folie 22 - sp_ticket_uebernehmen
+------------------------------------------------------------
+SELECT status, bearbeiter_id INTO v_status, v_bearbeiter
+  FROM ticket WHERE id = p_ticket_id FOR UPDATE;
+...
+IF v_rolle IS NULL OR v_rolle <> 'Entwicklung' THEN
+  SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Nur die Entwicklung darf Tickets übernehmen.';
+END IF;
+
+IF v_status <> 'Bestätigt' OR v_bearbeiter IS NOT NULL THEN
+  SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Das Ticket ist nicht mehr frei. Jemand anderes war schneller.';
+END IF;
+
+UPDATE ticket SET bearbeiter_id = p_benutzer_id, status = 'In Arbeit'
+ WHERE id = p_ticket_id;
+
+Folie 23 - Rechte: EXECUTE statt Schreibrecht
+------------------------------------------------------------
+GRANT EXECUTE ON PROCEDURE ticketsystem.sp_status_wechsel
+  TO 'u_support'@'localhost';
+GRANT EXECUTE ON PROCEDURE ticketsystem.sp_status_wechsel
+  TO 'u_entwicklung'@'localhost';
+GRANT EXECUTE ON PROCEDURE ticketsystem.sp_ticket_uebernehmen
+  TO 'u_entwicklung'@'localhost';
+GRANT SELECT ON ticketsystem.status_uebergang
+  TO 'u_support'@'localhost', 'u_entwicklung'@'localhost';
+
+-- als u_support:
+UPDATE ticket SET status = 'Gefixt' WHERE id = 1;  -- ERROR 1142
+CALL sp_status_wechsel(1, 'In Prüfung', 4, NULL);   -- läuft
