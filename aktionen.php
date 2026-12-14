@@ -67,12 +67,18 @@ function ticket_status_wechseln(PDO $pdo, int $ticketNr, string $neuerStatus, in
  */
 function erlaubte_wechsel(PDO $pdo, string $status, string $rolle): array
 {
-    $st = $pdo->prepare(
-        "SELECT nach_status, kommentar_pflicht FROM status_uebergang
-          WHERE von_status = ? AND rolle = ?
-            AND NOT (von_status = 'Bestätigt' AND nach_status = 'In Arbeit')
-          ORDER BY nach_status"
-    );
-    $st->execute([$status, $rolle]);
-    return $st->fetchAll();
+    // Gibt es die Tabelle noch nicht (Aufgabe 1 fehlt) oder darf das Konto sie noch nicht lesen (rechte_procedures.sql),
+    // zeigt die Liste einfach keine Statusknöpfe, statt mit einem Fehler abzubrechen.
+    try {
+        $st = $pdo->prepare(
+            "SELECT nach_status, kommentar_pflicht FROM status_uebergang
+              WHERE von_status = ? AND rolle = ?
+                AND NOT (von_status = 'Bestätigt' AND nach_status = 'In Arbeit')
+              ORDER BY nach_status"
+        );
+        $st->execute([$status, $rolle]);
+        return $st->fetchAll();
+    } catch (PDOException $e) {
+        return [];
+    }
 }
