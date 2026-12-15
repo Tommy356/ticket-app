@@ -108,6 +108,27 @@ git push -u origin vorname-tag01
 
 Das Hochladen bis 17:00 Uhr ist freiwillig. Der Trainer sieht sich die Branches am Abend an. Wenn du möchtest, kannst du auf GitHub einen Pull Request stellen.
 
+### Dasselbe in VS Code
+
+Alle Git-Aktionen gibt es auch in der IDE, ohne Terminal. Die Ansicht **Source Control** (deutsch: Quellcodeverwaltung) öffnest du über das Symbol in der linken Leiste oder mit `Strg+Umschalt+G` (Mac: `Ctrl+Shift+G`). Den aktuellen Branch siehst du unten links in der Statusleiste. Weitere Befehle findest du in der Befehlspalette (`Strg+Umschalt+P`, Mac: `Cmd+Shift+P`): `Git` eintippen und den Befehl wählen.
+
+| Aktion | Terminal | VS Code |
+|--------|----------|---------|
+| Auf `main` wechseln | `git switch main` | Unten links auf den Branchnamen klicken und `main` wählen |
+| Neuen Stand holen | `git pull` | In **Source Control** auf `⋯` klicken, dann **Pull** |
+| Eigenen Branch anlegen | `git switch -c vorname-tag07` | Unten links auf den Branchnamen klicken, **Create new branch...** wählen, Namen eingeben, Enter |
+| Änderungen vormerken | `git add .` | In **Source Control** bei **Changes** auf `+` klicken (alle Dateien) oder bei einer einzelnen Datei auf `+` |
+| Commit | `git commit -m "Text"` | Text in das Nachrichtenfeld schreiben, **Commit** klicken |
+| Hochladen | `git push -u origin vorname-tag07` | Beim ersten Mal **Publish Branch**, danach **Sync Changes** (bei der Anmeldung bei GitHub im Browser bestätigen) |
+| Stand von `main` in den eigenen Branch holen | `git fetch origin`, dann `git merge origin/main` | `⋯`, **Fetch**. Danach `⋯`, **Branch**, **Merge Branch...** und `origin/main` wählen |
+
+Gut zu wissen:
+
+- Bevor du den Branch wechselst, erst committen. Sonst verweigert Git den Wechsel, wenn Dateien betroffen sind.
+- Fragt VS Code beim Commit, ob alle Änderungen vorgemerkt werden sollen, antwortest du mit **Yes** (oder **Always**).
+- Bei einem Merge-Konflikt zeigt die Datei die Auswahl **Accept Current Change**, **Accept Incoming Change** und **Accept Both Changes**. Danach `+` bei der Datei und **Commit**.
+- Die Namen der Schaltflächen erscheinen in der Sprache deiner VS Code Installation. Die englischen Namen stehen hier, weil die Befehle `Git: ...` in der Befehlspalette ebenso heißen.
+
 Einen Überblick über alle Befehle bekommst du im Git-Spickzettel des Kurses.
 
 ## Ordner
