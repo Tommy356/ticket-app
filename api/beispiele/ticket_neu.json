@@ -1,0 +1,7 @@
+{
+  "projekt_id": 1,
+  "titel": "Export bricht nach 1000 Zeilen ab",
+  "beschreibung": "Beim CSV-Export mit mehr als 1000 Zeilen kommt eine leere Datei.",
+  "typ": "Fehler",
+  "schweregrad": "hoch"
+}

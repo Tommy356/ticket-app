@@ -2,26 +2,11 @@
 declare(strict_types=1);
 
 /**
- * Aktionen der Ticket-App, die Daten ändern (Tag 4, Tag 5, ab Tag 6 mit Stored Procedures).
- *
- * Ab Tag 6 steckt die Logik in der Datenbank: Die Procedures sp_ticket_uebernehmen und sp_status_wechsel
- * (sql/prozeduren.sql) prüfen Rolle und Workflow, öffnen die Transaktion, schreiben Status und Kommentar und
- * setzen @benutzer_id für die Trigger. PHP ruft sie nur noch mit CALL auf und zeigt die Meldung an.
- *
- * Die Zwischenlösung von Tag 4 und 5 (Verwaltungskonto root, Rollenprüfung im PHP-Code) ist damit beendet:
- * Die Funktionen bekommen jetzt die Verbindung des Kontos der Rolle (db_konto(...)). Dieses Konto darf
- * nicht direkt in ticket schreiben, aber die Procedure ausführen (GRANT EXECUTE, sql/rechte_procedures.sql).
- *
- * Fehler: Die Procedures melden Regelverstöße mit SIGNAL SQLSTATE '45000' und einem Text. PDO macht daraus eine
- * PDOException. $e->errorInfo[0] ist der SQLSTATE, $e->errorInfo[2] der Text der Datenbank.
- *
- * Die Zeichen "?" in den SQL-Befehlen sind Platzhalter (Prepared Statements, ausführlich an Tag 7).
+ * Aktionen der Ticket-App, die Daten ändern. Die Regeln stehen in den Procedures (sql/prozeduren.sql),
+ * PHP ruft sie mit CALL auf. Ein Regelverstoß kommt als PDOException (SQLSTATE 45000) mit dem Text der Datenbank.
  */
 
-/**
- * Macht aus einer Ausnahme der Datenbank einen Text für die Oberfläche.
- * Eigene Regelverstöße der Procedures (SQLSTATE 45000) zeigen wir im Klartext, alles andere als Fehler.
- */
+/** Text für die Oberfläche: Regelverstöße der Procedures (45000) im Klartext, alles andere als Fehler. */
 function fehlertext(PDOException $e): string
 {
     $sqlstate = $e->errorInfo[0] ?? '';
@@ -32,15 +17,12 @@ function fehlertext(PDOException $e): string
 }
 
 /**
- * Entwicklung übernimmt ein bestätigtes Ticket (Anforderung F-05).
- * Alle Prüfungen (Rolle, Status, frei?) und die Transaktion stehen in sp_ticket_uebernehmen.
+ * Entwicklung übernimmt ein bestätigtes Ticket (F-05). Alle Prüfungen stehen in sp_ticket_uebernehmen.
  *
  * @return array{ok: bool, meldung: string}
  */
 function ticket_uebernehmen(PDO $pdo, int $ticketNr, int $benutzerId): array
 {
-    // Tag 6, Aufgabe 5: Rufe die Procedure auf: CALL sp_ticket_uebernehmen(?, ?) mit Ticketnummer und Person.
-    // Bei Erfolg: ['ok' => true, ...]. Bei einer PDOException: ['ok' => false, 'meldung' => fehlertext($e)].
     try {
         $st = $pdo->prepare('CALL sp_ticket_uebernehmen(?, ?)');
         $st->execute([$ticketNr, $benutzerId]);
@@ -52,14 +34,12 @@ function ticket_uebernehmen(PDO $pdo, int $ticketNr, int $benutzerId): array
 }
 
 /**
- * Wechselt den Status eines Tickets (Anforderungen F-06 und F-09).
- * Ob der Wechsel erlaubt ist, wer ihn ausführen darf und ob ein Kommentar nötig ist, entscheidet sp_status_wechsel.
+ * Wechselt den Status eines Tickets (F-06, F-09). Die Regeln stehen in sp_status_wechsel.
  *
  * @return array{ok: bool, meldung: string}
  */
 function ticket_status_wechseln(PDO $pdo, int $ticketNr, string $neuerStatus, int $benutzerId, string $kommentar): array
 {
-    // Tag 6, Aufgabe 5: CALL sp_status_wechsel(?, ?, ?, ?) mit Ticketnummer, neuem Status, Person und Kommentar.
     try {
         $st = $pdo->prepare('CALL sp_status_wechsel(?, ?, ?, ?)');
         $st->execute([$ticketNr, $neuerStatus, $benutzerId, $kommentar]);
@@ -71,16 +51,14 @@ function ticket_status_wechseln(PDO $pdo, int $ticketNr, string $neuerStatus, in
 }
 
 /**
- * Welche Statuswechsel darf diese Rolle bei diesem Status ausführen? (Tag 6, Aufgabe 6)
- * Die Regeln stehen in der Tabelle status_uebergang, die Oberfläche liest sie nur und kennt sie nicht auswendig.
- * Der Wechsel von "Bestätigt" nach "In Arbeit" ist hier nicht dabei: Er läuft über den Knopf "Übernehmen".
+ * Welche Statuswechsel darf diese Rolle bei diesem Status ausführen? Die Regeln stehen in status_uebergang.
+ * "Bestätigt" nach "In Arbeit" gehört zum Knopf "Übernehmen" und fehlt hier.
  *
  * @return list<array{nach_status: string, kommentar_pflicht: int}>
  */
 function erlaubte_wechsel(PDO $pdo, string $status, string $rolle): array
 {
-    // Gibt es die Tabelle noch nicht (Aufgabe 1 fehlt) oder darf das Konto sie noch nicht lesen (rechte_procedures.sql),
-    // zeigt die Liste einfach keine Statusknöpfe, statt mit einem Fehler abzubrechen.
+    // Fehlt die Tabelle oder das Leserecht, zeigt die Liste keine Statusknöpfe, statt abzubrechen.
     try {
         $st = $pdo->prepare(
             "SELECT nach_status, kommentar_pflicht FROM status_uebergang
@@ -92,5 +70,104 @@ function erlaubte_wechsel(PDO $pdo, string $status, string $rolle): array
         return $st->fetchAll();
     } catch (PDOException $e) {
         return [];
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Tag 7: Ticket anlegen (F-01). Gemeinsam für das Formular neu.php und die JSON-API.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Erlaubte Werte (Allowlist), dieselben wie in ticket.typ und ticket.schweregrad. */
+const TICKET_TYPEN        = ['Fehler', 'Wunsch'];
+const TICKET_SCHWEREGRADE = ['niedrig', 'mittel', 'hoch', 'kritisch'];
+
+/**
+ * Prüft ungeprüfte Eingaben ($_POST oder JSON-Body) und bereinigt sie. Sammelt alle Fehler, nicht nur den ersten.
+ * Regeln: projekt_id ganze Zahl > 0, titel 5 bis 200 Zeichen (nach trim), beschreibung höchstens 5000 Zeichen,
+ * typ Fehler oder Wunsch (Standard Fehler), schweregrad niedrig, mittel, hoch oder kritisch (Standard mittel).
+ *
+ * @param array<string, mixed> $roh
+ * @return array{fehler: list<string>, werte: array<string, mixed>}   werte ist nur vollständig, wenn fehler leer ist
+ */
+function ticket_pruefen(array $roh): array
+{
+    $fehler = [];
+    $werte  = [];
+
+    // Formular: "1" (Text), JSON: 1 (Zahl). Darum prüfen wir den Typ selbst (filter_var(true, ...) wäre 1).
+    $projekt = $roh['projekt_id'] ?? null;
+    if ((is_int($projekt) || (is_string($projekt) && ctype_digit($projekt))) && (int) $projekt > 0) {
+        $werte['projekt_id'] = (int) $projekt;
+    } else {
+        $fehler[] = 'Bitte ein Projekt angeben (projekt_id, eine ganze Zahl größer 0).';
+    }
+
+    // mb_strlen zählt Zeichen (ein Umlaut ist eins), strlen zählt Bytes.
+    $titel = $roh['titel'] ?? null;
+    if (!is_string($titel)) {
+        $fehler[] = 'Der Titel fehlt (titel, Text).';
+    } else {
+        $titel = trim($titel);
+        $laenge = mb_strlen($titel);
+        if ($laenge < 5) {
+            $fehler[] = 'Der Titel muss mindestens 5 Zeichen lang sein.';
+        } elseif ($laenge > 200) {
+            $fehler[] = 'Der Titel darf höchstens 200 Zeichen lang sein.';
+        } else {
+            $werte['titel'] = $titel;
+        }
+    }
+
+    $beschreibung = $roh['beschreibung'] ?? '';
+    if (!is_string($beschreibung)) {
+        $fehler[] = 'Die Beschreibung muss ein Text sein (beschreibung).';
+    } else {
+        $beschreibung = trim($beschreibung);
+        if (mb_strlen($beschreibung) > 5000) {
+            $fehler[] = 'Die Beschreibung darf höchstens 5000 Zeichen lang sein.';
+        } else {
+            $werte['beschreibung'] = $beschreibung;
+        }
+    }
+
+    // Allowlist: in_array mit true als drittem Argument vergleicht streng.
+    $typ = $roh['typ'] ?? 'Fehler';
+    if (is_string($typ) && in_array($typ, TICKET_TYPEN, true)) {
+        $werte['typ'] = $typ;
+    } else {
+        $fehler[] = 'Der Typ muss Fehler oder Wunsch sein (typ).';
+    }
+
+    $schweregrad = $roh['schweregrad'] ?? 'mittel';
+    if (is_string($schweregrad) && in_array($schweregrad, TICKET_SCHWEREGRADE, true)) {
+        $werte['schweregrad'] = $schweregrad;
+    } else {
+        $fehler[] = 'Der Schweregrad muss niedrig, mittel, hoch oder kritisch sein (schweregrad).';
+    }
+
+    return ['fehler' => $fehler, 'werte' => $werte];
+}
+
+/**
+ * Legt ein Ticket über sp_ticket_anlegen an. Der Status ist immer "Neu", das entscheidet die Datenbank.
+ * Die Procedure liefert die neue Ticketnummer als Ergebnis: fetchColumn() liest sie, closeCursor() gibt die Verbindung
+ * danach wieder frei (sonst Fehler 2014). regelverstoss ist true, wenn die Procedure die Eingabe abgelehnt hat (45000).
+ *
+ * @param array<string, mixed> $werte aus ticket_pruefen()
+ * @return array{ok: bool, meldung: string, ticket_nr?: int, regelverstoss?: bool}
+ */
+function ticket_anlegen(PDO $pdo, array $werte, int $erstellerId): array
+{
+    try {
+        $st = $pdo->prepare('CALL sp_ticket_anlegen(?, ?, ?, ?, ?, ?)');
+        $st->execute([
+            $werte['projekt_id'], $erstellerId, $werte['titel'],
+            $werte['beschreibung'], $werte['typ'], $werte['schweregrad'],
+        ]);
+        $nr = (int) $st->fetchColumn();
+        $st->closeCursor();
+        return ['ok' => true, 'meldung' => "Ticket $nr wurde angelegt.", 'ticket_nr' => $nr];
+    } catch (PDOException $e) {
+        return ['ok' => false, 'meldung' => fehlertext($e), 'regelverstoss' => ($e->errorInfo[0] ?? '') === '45000'];
     }
 }

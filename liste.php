@@ -4,19 +4,12 @@ require __DIR__ . '/db.php';
 require __DIR__ . '/aktionen.php';
 
 /**
- * Ticketliste je Rolle (Tag 3) mit der Aktion "Übernehmen" für die Entwicklung (Tag 4),
- * dem Link zum Verlauf eines Tickets (Tag 5) und den Schaltflächen für Statuswechsel (Tag 6).
- * Aufruf: http://localhost/TicketSystem/liste.php  (Benutzer oben auswählen)
- *
- * Ablauf:
- * 1. Die Benutzerliste holen wir mit der Verwaltungsverbindung (db()), das ist unsere "Anmeldung" ohne Passwort.
- * 2. Mit dem Datenbankkonto des gewählten Benutzers (db_konto) öffnen wir eine zweite Verbindung.
- * 3. Über diese Verbindung lesen wir die View der Rolle. Aktionen (Übernehmen, Statuswechsel) laufen ab Tag 6
- *    ebenfalls über diese Verbindung, und zwar als CALL auf die Procedures. Was die Rolle darf, regelt die Datenbank.
+ * Ticketliste je Rolle. Aufruf: http://localhost/TicketSystem/liste.php (Benutzer oben auswählen).
+ * Die Liste liest die View der Rolle über das Datenbankkonto des Benutzers. Aktionen laufen als CALL auf die Procedures.
+ * Was die Rolle darf, regelt die Datenbank.
  */
 
-// Welche View gehört zu welcher Rolle? Die Namen stehen fest im Programm, nie aus der Adresszeile.
-// Der Administrator liest wie der Support die Ansicht v_support_tickets.
+// Welche View gehört zu welcher Rolle? Fest im Programm, nie aus der Adresszeile.
 $viewJeRolle = [
     'Kunde'       => 'v_kunde_tickets',
     'Support'     => 'v_support_tickets',
@@ -24,7 +17,7 @@ $viewJeRolle = [
     'Admin'       => 'v_support_tickets',
 ];
 
-// Tag 6: Filter nach Status (alle 8 Status des Workflows), damit man Tickets für jeden Schritt findet.
+// Filter nach Status (Allowlist)
 $statusListe = ['Neu', 'In Prüfung', 'Bestätigt', 'In Arbeit', 'Gefixt', 'Verifiziert', 'Geschlossen', 'Abgelehnt'];
 $statusFilter = in_array($_GET['status'] ?? '', $statusListe, true) ? $_GET['status'] : '';
 
@@ -34,6 +27,9 @@ $benutzer = null;
 $zeilen   = [];
 $gesamt   = 0;
 $ergebnis = null;   // Ergebnis einer Aktion: ['ok' => bool, 'meldung' => string]
+
+// Tag 7: neu.php leitet hierher weiter (?neu=241). Eingabe von außen: als Zahl lesen.
+$neuesTicket = (int) ($_GET['neu'] ?? 0);
 
 try {
     $alle = db()->query('SELECT id, name, rolle, db_konto FROM benutzer ORDER BY id')->fetchAll();
@@ -49,10 +45,7 @@ try {
         $view  = $viewJeRolle[$benutzer['rolle']];
         $konto = db_konto($benutzer['db_konto']);   // Tag 6: auch die Aktionen laufen mit dem Konto der Rolle
 
-        // Tag 4, Aufgabe 4 / Tag 6, Aufgabe 6: Wurde die Seite mit POST aufgerufen (Klick auf eine Schaltfläche)?
-        // Dann führe die Aktion aus, bevor die Liste gelesen wird, damit sie den neuen Stand zeigt.
-        //   - Feld neuer_status vorhanden: ticket_status_wechseln($konto, Ticket, neuer Status, Person, Kommentar)
-        //   - sonst: ticket_uebernehmen($konto, Ticket, Person)
+        // POST (Klick auf eine Schaltfläche): Aktion ausführen, bevor die Liste gelesen wird.
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $ticketNr = (int) ($_POST['ticket'] ?? 0);
             if (isset($_POST['neuer_status'])) {
@@ -73,6 +66,8 @@ try {
     $fehler = $e->getMessage();
 }
 
+// Link zu neu.php für Kunden und Support (die Datenbank prüft es trotzdem)
+$darfAnlegen = $benutzer !== null && in_array($benutzer['rolle'], ['Kunde', 'Support'], true);
 // Nur Support und Entwicklung haben Aktionen (Kunde und Administrator nicht).
 $hatAktionen = $benutzer !== null && in_array($benutzer['rolle'], ['Support', 'Entwicklung'], true);
 // Adresse der Seite für die Formulare (bewahrt Benutzer und Statusfilter):
@@ -130,6 +125,12 @@ $basis = $benutzer === null ? 'liste.php' : 'liste.php?benutzer=' . (int) $benut
         Datenbankkonto <code><?= h($benutzer['db_konto']) ?></code>, Ansicht <code><?= h($viewJeRolle[$benutzer['rolle']] ?? '(noch nicht eingetragen)') ?></code>.
         Diese Ansicht enthält <strong><?= $gesamt ?></strong> Tickets, angezeigt werden höchstens die neuesten 50.
     </p>
+    <?php if ($darfAnlegen): ?>
+        <p><a href="neu.php?benutzer=<?= (int) $benutzer['id'] ?>">+ Neues Ticket anlegen</a></p>
+    <?php endif; ?>
+    <?php if ($neuesTicket > 0): ?>
+        <p class="meldung ok">Ticket <?= $neuesTicket ?> wurde angelegt.</p>
+    <?php endif; ?>
     <?php if ($ergebnis !== null): ?>
         <p class="meldung <?= $ergebnis['ok'] ? 'ok' : 'nein' ?>"><?= h($ergebnis['meldung']) ?></p>
     <?php endif; ?>
@@ -151,14 +152,14 @@ $basis = $benutzer === null ? 'liste.php' : 'liste.php?benutzer=' . (int) $benut
                     <?php endforeach; ?>
                     <?php if ($hatAktionen): ?>
                         <td>
-                            <?php // Tag 4, Aufgabe 5: "Übernehmen" nur bei Status "Bestätigt" ohne Bearbeiter, nur für die Entwicklung. ?>
+                            <?php // "Übernehmen": nur Status "Bestätigt" ohne Bearbeiter, nur Entwicklung ?>
                             <?php if ($benutzer['rolle'] === 'Entwicklung' && $zeile['status'] === 'Bestätigt' && $zeile['bearbeiter'] === null): ?>
                                 <form class="aktion" method="post" action="<?= h($basis) ?>">
                                     <input type="hidden" name="ticket" value="<?= (int) $zeile['ticket_nr'] ?>">
                                     <button type="submit">Übernehmen</button>
                                 </form>
                             <?php endif; ?>
-                            <?php // Tag 6, Aufgabe 6: Je erlaubtem Wechsel ein kleines Formular. Die Regeln liest erlaubte_wechsel() aus status_uebergang. ?>
+                            <?php // je erlaubtem Wechsel ein kleines Formular (erlaubte_wechsel()) ?>
                             <?php foreach (erlaubte_wechsel($konto, $zeile['status'], $benutzer['rolle']) as $w): ?>
                                 <form class="aktion" method="post" action="<?= h($basis) ?>">
                                     <input type="hidden" name="ticket" value="<?= (int) $zeile['ticket_nr'] ?>">
@@ -170,7 +171,7 @@ $basis = $benutzer === null ? 'liste.php' : 'liste.php?benutzer=' . (int) $benut
                         </td>
                     <?php endif; ?>
                     <td>
-                        <?php // AUFGABE 9 (Tag 5): Link zur Verlaufsseite mit der Ticketnummer und der gewählten Person. ?>
+                        <?php // Link zur Verlaufsseite ?>
                         <a href="verlauf.php?ticket=<?= (int) $zeile['ticket_nr'] ?>&amp;benutzer=<?= (int) $benutzer['id'] ?>">Verlauf</a>
                     </td>
                 </tr>

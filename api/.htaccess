@@ -1,0 +1,7 @@
+# Schickt alle Anfragen unterhalb von /api/ an index.php (Tag 7). Voraussetzung: Apache-Modul mod_rewrite (in XAMPP an)
+# UND "AllowOverride All" für htdocs (in XAMPP Standard). Geht das bei Dir nicht, nimm die Adresse mit index.php:
+#   http://localhost/TicketSystem/api/index.php/tickets/5
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [QSA,L]
