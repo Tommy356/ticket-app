@@ -64,26 +64,23 @@ SOURCE sql/rechte.sql;
 
 Danach die Seite neu laden. Funktioniert nur ein Benutzer (zum Beispiel Lena Brandt), fehlen die übrigen Konten. Mit `SOURCE sql/alles.sql;` baust du zugleich **Datenbank, Views und Konten** neu auf.
 
-## Aufgabe Tag 6
+## Aufgabe Tag 7
 
-Stand heute: Der Branch enthält die Musterlösung M5 von Tag 5 (Trigger, Statushistorie, Audit-Log, `verlauf.php`).
-Neu sind `sql/prozeduren_uebung.sql`, `sql/prozeduren.sql`, `sql/rechte_procedures.sql`, `sql/pruefungsstil.sql` sowie Gerüste in `sql/reset.sql`, `aktionen.php` und `liste.php`. Die Stellen heißen `AUFGABE 1 (Tag 6)` bis `AUFGABE 6 (Tag 6)`.
+Stand heute: Der Branch enthält die Musterlösung M6 von Tag 6 (Procedures `sp_status_wechsel` und `sp_ticket_uebernehmen`, Tabelle `status_uebergang`, Statuswechsel in `liste.php`).
+Neu sind SQL-Gerüste in `sql/reset.sql`, `sql/views.sql`, `sql/rechte.sql`, `sql/prozeduren.sql` und `sql/rechte_procedures.sql` (Stellen `AUFGABE 1a` bis `AUFGABE 3`), `sql/pruefungsstil_tag07.sql`, `demo_injection.php` und die freiwillige Übung `uebung_prepared.php`.
 
-1. `git switch main`, `git pull`, dann `SOURCE sql/alles.sql;` in der `mysql`-Konsole (baut Datenbank, Views, Konten, Trigger und Procedures neu auf).
-2. `sql/prozeduren_uebung.sql`: Procedures und eine Function von Hand an einer Übungstabelle (Übungen A bis F). **Nicht in phpMyAdmin**, `DELIMITER` gibt es nur in der Konsole.
-3. `sql/reset.sql`: die Tabelle `status_uebergang` anlegen und mit dem Workflow füllen (`AUFGABE 1`).
-4. `sql/prozeduren.sql`: `sp_status_wechsel` und `sp_ticket_uebernehmen` (`AUFGABE 2` und `3`).
-5. `sql/rechte_procedures.sql`: das Recht `EXECUTE` für Support und Entwicklung (`AUFGABE 4`).
-6. `aktionen.php`: die Funktionen rufen die Procedures mit `CALL` auf (`AUFGABE 5`).
-7. `liste.php`: Schaltflächen für Statuswechsel verarbeiten (`AUFGABE 6`).
-8. `sql/pruefungsstil.sql`: drei Aufgaben im Prüfungsstil (Wiederholung, Lösungen morgen früh).
-9. Eigener Branch: `git switch -c vorname-tag06`, freiwillig bis 17:00 Uhr hochladen.
+1. `git switch main`, `git pull`, dann `SOURCE sql/alles.sql;` in der `mysql`-Konsole.
+2. `AUFGABE 1a` bis `1c`: der Benutzer `Testsystem` in `sql/reset.sql`, zwei Views in `sql/views.sql`, das Konto `u_api` in `sql/rechte.sql`.
+3. `AUFGABE 2` und `3`: die Procedure `sp_ticket_anlegen` (`sql/prozeduren.sql`) und ihre Rechte (`sql/rechte_procedures.sql`).
+4. `sql/pruefungsstil_tag07.sql`: drei Aufgaben im Prüfungsstil (Lösungen morgen früh).
+5. Den PHP-Teil (`aktionen.php`, `liste.php`, `neu.php`, `api/`) besprechen wir gemeinsam im Unterricht. Danach legt der Trainer ihn in den Branch `main`. Du holst ihn mit `git fetch origin` und `git merge origin/main` in deinen Branch.
+6. Eigener Branch: `git switch -c vorname-tag07`, freiwillig bis 17:00 Uhr hochladen.
 
-**Geschafft, wenn:** Ein unerlaubter Wechsel (zum Beispiel Ticket 2 von „Neu“ nach „Gefixt“) mit einer verständlichen Meldung abgelehnt wird, ein erlaubter Wechsel in `statushistorie` mit der richtigen Person erscheint und die Schaltflächen in `liste.php` die Procedures aufrufen.
+**Geschafft, wenn:** `CALL sp_ticket_anlegen(...)` als `u_api` ein Ticket anlegt und zu kurze Titel ablehnt, und (nach dem PHP-Teil) das Formular `neu.php` (oder `POST /api/tickets`) ein Ticket anlegt, das in `v_kunde_ticket_detail` zu sehen ist.
 
 **Reihenfolge nach jedem Reset:** `SOURCE sql/alles.sql;` baut alles in einem Zug auf (nur in der `mysql`-Konsole).
 
-Hinweis: Die Anwendung schreibt ab heute nicht mehr mit der Verwaltungsverbindung. `liste.php` ruft die Procedures mit dem Datenbankkonto der gewählten Rolle auf (Zwischenlösung von Tag 4 und 5 beendet).
+Die API erreichst Du unter `http://localhost/TicketSystem/api/tickets`. Funktioniert die Adresse nicht (404), probiere `http://localhost/TicketSystem/api/index.php/tickets`. Zum Ausprobieren gibt es `api/tester.html` und `api/beispiele/`.
 
 Die Datei `docs/ticket-vorlage.csv` ist die Vorlage, in der die User-Teams ihre Tickets sammeln.
 
@@ -120,7 +117,11 @@ Einen Überblick über alle Befehle bekommst du im Git-Spickzettel des Kurses.
 | `index.php` | Setup-Prüfung, wächst später zur Oberfläche |
 | `kundenreport.php` | CSV-Export des Kundenreports (Tag 2, Musterlösung) |
 | `liste.php` | Ticketliste je Benutzer und Rolle (Tag 3, Musterlösung), ab Tag 4 mit Knopf „Übernehmen“ |
-| `aktionen.php` | Aktionen, die Daten ändern, in Transaktionen (Tag 4) |
+| `aktionen.php` | Aktionen, die Daten ändern (Tag 4 bis 6), ab Tag 7 Prüfen und Anlegen eines Tickets |
+| `neu.php` | Formular „Neues Ticket“ (Tag 7, kommt im Unterricht) |
+| `api/` | JSON-API: `index.php` (Router), `hilfen.php`, `tester.html`, `beispiele/` (Tag 7, kommt im Unterricht) |
+| `uebung_prepared.php` | freiwillige Übungen zu Prepared Statements (Tag 7) |
+| `demo_injection.php` | Vorführung SQL-Injection, nur auf localhost (Tag 7) |
 | `test_status.php` | Testseite für den Statuswechsel mit Kommentar (Tag 4, Zusatz) |
 | `daten/` | CSV-Dateien für den Import (Tag 2) |
 | `db.php` | Hilfsfunktionen: Datenbankverbindungen (`db()`, `db_konto()`) und Escaping |
@@ -135,3 +136,4 @@ Einen Überblick über alle Befehle bekommst du im Git-Spickzettel des Kurses.
 | `sql/transaktionen.sql` | Aufgaben zu Transaktionen und Sperren (Tag 4) |
 | `sql/alles.sql` | reset, views und rechte in einem Zug |
 | `docs/ER-Modell.md` | Tabellen und Spalten |
+| `docs/api.md` | Beschreibung der JSON-API (Tag 7, kommt im Unterricht) |

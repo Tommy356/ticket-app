@@ -49,12 +49,20 @@ try {
         $view  = $viewJeRolle[$benutzer['rolle']];
         $konto = db_konto($benutzer['db_konto']);   // Tag 6: auch die Aktionen laufen mit dem Konto der Rolle
 
-        // AUFGABE 6 (Tag 6): Wurde die Seite mit POST aufgerufen (Klick auf eine Schaltfläche)? Dann führe die Aktion aus,
-        // bevor die Liste gelesen wird, damit sie den neuen Stand zeigt. Ergebnis in $ergebnis speichern.
-        //   - Gibt es $_POST['neuer_status']: ticket_status_wechseln($konto, Ticket, neuer Status, Person, Kommentar)
+        // Tag 4, Aufgabe 4 / Tag 6, Aufgabe 6: Wurde die Seite mit POST aufgerufen (Klick auf eine Schaltfläche)?
+        // Dann führe die Aktion aus, bevor die Liste gelesen wird, damit sie den neuen Stand zeigt.
+        //   - Feld neuer_status vorhanden: ticket_status_wechseln($konto, Ticket, neuer Status, Person, Kommentar)
         //   - sonst: ticket_uebernehmen($konto, Ticket, Person)
-        // Ticket: (int) ($_POST['ticket'] ?? 0), Person: (int) $benutzer['id'], Kommentar: (string) ($_POST['kommentar'] ?? '')
-        // Wichtig: Seit Tag 6 geben wir die Verbindung $konto der Rolle weiter, nicht mehr db().
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $ticketNr = (int) ($_POST['ticket'] ?? 0);
+            if (isset($_POST['neuer_status'])) {
+                $ergebnis = ticket_status_wechseln(
+                    $konto, $ticketNr, (string) $_POST['neuer_status'], (int) $benutzer['id'], (string) ($_POST['kommentar'] ?? '')
+                );
+            } else {
+                $ergebnis = ticket_uebernehmen($konto, $ticketNr, (int) $benutzer['id']);
+            }
+        }
 
         $gesamt = (int) $konto->query("SELECT COUNT(*) FROM $view")->fetchColumn();
         $st = $konto->prepare("SELECT * FROM $view" . ($statusFilter !== '' ? ' WHERE status = ?' : '') . ' ORDER BY ticket_nr DESC LIMIT 50');

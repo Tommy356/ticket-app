@@ -1,72 +1,123 @@
--- ===========================================================================
--- prozeduren.sql – Stored Procedures der Ticket-App (Tag 6)
--- ===========================================================================
--- Eine Stored Procedure (gespeicherte Prozedur) ist ein Programm, das in der Datenbank liegt und
--- mit CALL aufgerufen wird. Anders als ein Trigger läuft sie nicht von selbst, sondern nur auf Aufruf.
--- Sie bündelt Regeln und Schritte an einer Stelle. Dann gelten die Regeln für jede Anwendung,
--- ob PHP, die Konsole oder ein anderes Programm.
---
--- Voraussetzung: sql/reset.sql ist gelaufen (die Tabelle status_uebergang muss existieren) und sql/trigger.sql.
--- Starte mysql als root im Projektordner:  SOURCE sql/prozeduren.sql;
--- Weil reset.sql die ganze Datenbank löscht, verschwinden dabei auch die Procedures.
--- Führe diese Datei nach jedem Reset erneut aus (oder nutze sql/alles.sql).
--- Mit DROP PROCEDURE IF EXISTS vor jedem CREATE PROCEDURE darfst Du die Datei beliebig oft ausführen.
---
--- DELIMITER: wie bei den Triggern (Tag 5). Das ist ein Befehl der mysql-Konsole, nicht von SQL.
---
--- Parameter: IN = Wert geht hinein (Standard), OUT = Wert kommt heraus, INOUT = beides.
--- Fehler: Mit SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = ... melden wir einen Fehler mit eigenem Text.
---   MESSAGE_TEXT nimmt nur Text oder eine Variable, keinen Ausdruck wie CONCAT(). Baue den Text vorher in einer Variablen.
--- Aufräumen bei Fehlern: DECLARE EXIT HANDLER FOR SQLEXCEPTION nimmt die Transaktion zurück (ROLLBACK)
---   und gibt den Fehler mit RESIGNAL unverändert weiter.
---
--- Wer handelt? Wie bei den Triggern setzen wir @benutzer_id, damit statushistorie und audit_log die Person kennen.
---
--- Sicherheit: Eine Procedure läuft standardmäßig mit den Rechten ihres Erstellers (SQL SECURITY DEFINER),
--- hier also root. Das Konto u_support darf nicht direkt in ticket schreiben (Tag 3), darf aber
--- CALL sp_status_wechsel ausführen. Das Recht EXECUTE steht in sql/rechte.sql.
--- ===========================================================================
+-- prozeduren.sql: Stored Procedures der Ticket-App. Ausführen in der mysql-Konsole (wegen DELIMITER): SOURCE sql/prozeduren.sql;
+-- Voraussetzung: reset.sql und trigger.sql sind gelaufen.
 
 SET NAMES utf8mb4;
 USE ticketsystem;
 
 DELIMITER //
 
--- AUFGABE 2 (Tag 6): sp_status_wechsel – prüft einen Statuswechsel und führt ihn aus (F-09, F-06).
--- Parameter: p_ticket_id INT, p_neuer_status VARCHAR(20), p_benutzer_id INT, p_kommentar TEXT.
--- (Abweichung vom Anforderungsdokument: Der vierte Parameter p_kommentar ist neu. Der Kommentar gehört zum Wechsel,
---  F-06: Status und Kommentar gemeinsam oder gar nicht.)
--- Ablauf (jeder Verstoß ist ein SIGNAL mit eigener Meldung, danach passiert nichts):
---   1. START TRANSACTION, SET @benutzer_id = p_benutzer_id.
---   2. Ticket lesen und sperren: SELECT status INTO v_status ... FOR UPDATE. Gibt es das Ticket nicht,
---      bleibt v_status NULL: Meldung 'Das Ticket gibt es nicht.'
---   3. Rolle der Person lesen (benutzer.rolle). Gibt es die Person nicht: 'Die Person gibt es nicht.'
---   4. Den Wechsel in status_uebergang suchen (von_status = v_status, nach_status = p_neuer_status) und
---      rolle und kommentar_pflicht lesen. Gibt es keine Zeile: Der Wechsel von X nach Y ist nicht erlaubt.
---   5. Gehört der Wechsel einer anderen Rolle: 'Diesen Wechsel darf nur die Rolle X ausführen.'
---   6. Ist kommentar_pflicht = 1 und der Kommentar leer: 'Für diesen Wechsel ist ein Kommentar Pflicht.'
---   7. Von Bestätigt nach In Arbeit nur über sp_ticket_uebernehmen (dort wird auch der Bearbeiter gesetzt).
---   8. Ticket aktualisieren, internen Kommentar schreiben, COMMIT.
--- Fehlerbehandlung: DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;
--- Prüfung: siehe Arbeitsauftrag (Tickets 1 bis 5 und 7).
-
+-- sp_status_wechsel (Tag 6)
 DROP PROCEDURE IF EXISTS sp_status_wechsel//
--- Schreibe hier CREATE PROCEDURE sp_status_wechsel(...) ... END//
+CREATE PROCEDURE sp_status_wechsel(
+  IN p_ticket_id    INT,
+  IN p_neuer_status VARCHAR(20),
+  IN p_benutzer_id  INT,
+  IN p_kommentar    TEXT
+)
+BEGIN
+  DECLARE v_status      VARCHAR(20);
+  DECLARE v_rolle       VARCHAR(20);
+  DECLARE v_noetig      VARCHAR(20);
+  DECLARE v_pflicht     TINYINT(1);
+  DECLARE v_kommentar   TEXT;
+  DECLARE v_meldung     VARCHAR(200);
 
+  -- Bei jedem Fehler: Transaktion zurücknehmen und den Fehler weitergeben.
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
 
--- AUFGABE 3 (Tag 6): sp_ticket_uebernehmen – die Logik von Tag 4 als Procedure (F-05).
--- Parameter: p_ticket_id INT, p_benutzer_id INT.
--- Ablauf, jeder Verstoß ist ein SIGNAL mit eigener Meldung:
---   1. START TRANSACTION, SET @benutzer_id = p_benutzer_id.
---   2. Ticket lesen und sperren: status und bearbeiter_id mit SELECT ... INTO ... FOR UPDATE.
---      Gibt es das Ticket nicht (v_status IS NULL): 'Das Ticket gibt es nicht.'
---   3. Rolle der Person lesen. Ist sie nicht 'Entwicklung': 'Nur die Entwicklung darf Tickets übernehmen.'
---   4. Ist der Status nicht 'Bestätigt' oder gibt es schon einen Bearbeiter:
---      'Das Ticket ist nicht mehr frei. Jemand anderes war schneller.'
---   5. Ticket zuordnen (bearbeiter_id), Status 'In Arbeit', internen Kommentar 'Ticket übernommen.' schreiben, COMMIT.
--- Gleiche Fehlerbehandlung wie oben.
+  START TRANSACTION;
+  SET @benutzer_id = p_benutzer_id;
 
+  SELECT status INTO v_status FROM ticket WHERE id = p_ticket_id FOR UPDATE;
+  IF v_status IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Das Ticket gibt es nicht.';
+  END IF;
+
+  SELECT rolle INTO v_rolle FROM benutzer WHERE id = p_benutzer_id;
+  IF v_rolle IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Die Person gibt es nicht.';
+  END IF;
+
+  SELECT rolle, kommentar_pflicht INTO v_noetig, v_pflicht
+    FROM status_uebergang
+   WHERE von_status = v_status AND nach_status = p_neuer_status;
+  IF v_noetig IS NULL THEN
+    SET v_meldung = CONCAT('Der Wechsel von ', v_status, ' nach ', p_neuer_status, ' ist nicht erlaubt.');
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_meldung;
+  END IF;
+
+  IF v_rolle <> v_noetig THEN
+    SET v_meldung = CONCAT('Diesen Wechsel darf nur die Rolle ', v_noetig, ' ausführen.');
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_meldung;
+  END IF;
+
+  SET v_kommentar = NULLIF(TRIM(p_kommentar), '');
+  IF v_pflicht = 1 AND v_kommentar IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Für diesen Wechsel ist ein Kommentar Pflicht.';
+  END IF;
+
+  IF v_status = 'Bestätigt' AND p_neuer_status = 'In Arbeit' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ein Ticket wird mit sp_ticket_uebernehmen übernommen, denn dabei wird auch der Bearbeiter gesetzt.';
+  END IF;
+
+  UPDATE ticket SET status = p_neuer_status WHERE id = p_ticket_id;
+
+  INSERT INTO kommentar (ticket_id, benutzer_id, text, intern)
+  VALUES (p_ticket_id, p_benutzer_id,
+          COALESCE(v_kommentar, CONCAT('Status: ', v_status, ' -> ', p_neuer_status)), 1);
+
+  COMMIT;
+END//
+
+-- sp_ticket_uebernehmen (Tag 6)
 DROP PROCEDURE IF EXISTS sp_ticket_uebernehmen//
--- Schreibe hier CREATE PROCEDURE sp_ticket_uebernehmen(...) ... END//
+CREATE PROCEDURE sp_ticket_uebernehmen(
+  IN p_ticket_id   INT,
+  IN p_benutzer_id INT
+)
+BEGIN
+  DECLARE v_status     VARCHAR(20);
+  DECLARE v_bearbeiter INT;
+  DECLARE v_rolle      VARCHAR(20);
+
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+
+  START TRANSACTION;
+  SET @benutzer_id = p_benutzer_id;
+
+  SELECT status, bearbeiter_id INTO v_status, v_bearbeiter
+    FROM ticket WHERE id = p_ticket_id FOR UPDATE;
+  IF v_status IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Das Ticket gibt es nicht.';
+  END IF;
+
+  SELECT rolle INTO v_rolle FROM benutzer WHERE id = p_benutzer_id;
+  IF v_rolle IS NULL OR v_rolle <> 'Entwicklung' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Nur die Entwicklung darf Tickets übernehmen.';
+  END IF;
+
+  IF v_status <> 'Bestätigt' OR v_bearbeiter IS NOT NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Das Ticket ist nicht mehr frei. Jemand anderes war schneller.';
+  END IF;
+
+  UPDATE ticket SET bearbeiter_id = p_benutzer_id, status = 'In Arbeit' WHERE id = p_ticket_id;
+
+  INSERT INTO kommentar (ticket_id, benutzer_id, text, intern)
+  VALUES (p_ticket_id, p_benutzer_id, 'Ticket übernommen.', 1);
+
+  COMMIT;
+END//
+
+-- AUFGABE 2 (Tag 7): sp_ticket_anlegen (Parameter, Ablauf und Meldungen: Arbeitsauftrag)
+
+-- (Deine Lösung: DROP PROCEDURE IF EXISTS sp_ticket_anlegen//  und CREATE PROCEDURE ... END//)
 
 DELIMITER ;

@@ -1,9 +1,10 @@
-# ER-Modell der Ticket-App (Stand Tag 7, Musterlösung M6)
+# ER-Modell der Ticket-App (Stand Tag 8, Musterlösung M7)
 
 Das Modell startet bewusst klein und wächst mit dem Kurs. Am Tag 1 legst du vier Tabellen an, an Tag 2 kommt `testfall` dazu, an Tag 3 die Spalte `benutzer.db_konto` und drei Views.
 An Tag 4 kam keine neue Tabelle dazu: Dort ging es um Transaktionen (die Übungstabelle `uebung_konto` gehört nicht zum Modell).
 An Tag 5 kommen zwei Tabellen dazu: `statushistorie` und `audit_log`. Sie werden nicht von Hand befüllt, sondern von Triggern (`sql/trigger.sql`). Sie stehen in `sql/reset.sql` (`AUFGABE 1 (Tag 5)`).
 An Tag 6 kommt die Tabelle `status_uebergang` dazu: der Workflow der Tickets als Daten (`sql/reset.sql`, `AUFGABE 1 (Tag 6)`). Die Procedures `sp_status_wechsel` und `sp_ticket_uebernehmen` lesen sie (`sql/prozeduren.sql`). Sie hat keine Fremdschlüssel und steht deshalb nicht im Diagramm.
+An Tag 7 kommt keine neue Tabelle dazu. Neu sind: der Benutzer `Testsystem` (id 10, Konto `u_api`), zwei Views, die Procedure `sp_ticket_anlegen`, das Formular `neu.php` und die JSON-API im Ordner `api/`. (Die Übungstabelle `uebung_notiz` aus `uebung_prepared.php` gehört nicht zum Modell.)
 
 ## Diagramm
 
@@ -116,6 +117,8 @@ Eine View ist eine gespeicherte Abfrage. Die Oberfläche liest nur noch aus View
 | `v_kunde_tickets` | Kunde | Nur die eigenen Tickets (nach Datenbankkonto), Anzahl der öffentlichen Kommentare |
 | `v_support_tickets` | Support, Administrator | Alle Tickets, Anzahl aller und der internen Kommentare |
 | `v_entwicklung_tickets` | Entwicklung | Tickets im Status „Bestätigt“ und „In Arbeit“ |
+| `v_kunde_ticket_detail` (neu an Tag 7) | Kunde, JSON-API | Ein Ticket mit allen Angaben, nur die eigenen (nach Datenbankkonto) |
+| `v_kunde_kommentare` (neu an Tag 7) | Kunde, JSON-API | Öffentliche Kommentare (intern = 0) der eigenen Tickets |
 | `v_verlauf` (neu an Tag 5) | alle Rollen | Verlauf der Statuswechsel. Kunden sehen nur den Verlauf ihrer eigenen Tickets, Support, Entwicklung und Administrator den Verlauf aller Tickets |
 
 ### status_uebergang (neu an Tag 6)
@@ -137,9 +140,10 @@ Die Konten stehen in `sql/rechte.sql`. Jedes bekommt nur die Rechte, die es brau
 
 | Konto | Gehört zu | Rechte |
 |---|---|---|
-| `u_kunde_1`, `u_kunde_2`, `u_kunde_3` | Lena Brandt, Tobias Weiss, Sofia Klein | SELECT auf `v_kunde_tickets` und `v_verlauf` |
-| `u_support` | Jonas Maier, Elif Demir | SELECT auf `v_support_tickets`, `v_verlauf` und `status_uebergang`, EXECUTE auf `sp_status_wechsel` (Tag 6) |
+| `u_kunde_1`, `u_kunde_2`, `u_kunde_3` | Lena Brandt, Tobias Weiss, Sofia Klein | SELECT auf `v_kunde_tickets` und `v_verlauf`, EXECUTE auf `sp_ticket_anlegen` (Tag 7) |
+| `u_support` | Jonas Maier, Elif Demir | SELECT auf `v_support_tickets`, `v_verlauf` und `status_uebergang`, EXECUTE auf `sp_status_wechsel` (Tag 6) und `sp_ticket_anlegen` (Tag 7) |
 | `u_entwicklung` | Paul Schmitt, Nina Roth, Felix Braun | SELECT auf `v_entwicklung_tickets`, `v_verlauf` und `status_uebergang`, EXECUTE auf `sp_status_wechsel` und `sp_ticket_uebernehmen` (Tag 6) |
+| `u_api` (neu an Tag 7) | Testsystem (Benutzer 10, Rolle Kunde), das Konto der JSON-API | SELECT auf `v_kunde_tickets`, `v_kunde_ticket_detail`, `v_kunde_kommentare` und `v_verlauf`, EXECUTE auf `sp_ticket_anlegen` |
 | `u_admin` | Alex Sommer | alle Rechte auf `ticketsystem` |
 
 Jeder Kunde hat ein eigenes Konto, damit die Datenbank selbst dafür sorgt, dass er nur seine Tickets sieht.
@@ -158,13 +162,14 @@ Die Trigger stehen in `sql/trigger.sql`. Sie gehören alle zur Tabelle `ticket`.
 
 Wer handelt, erfährt der Trigger über die Sitzungsvariable `@benutzer_id`, die die Anwendung vor der Änderung setzt (`aktionen.php`).
 
-## Procedures (neu an Tag 6)
+## Procedures (neu an Tag 6, ergänzt an Tag 7)
 
 Die Procedures stehen in `sql/prozeduren.sql`, die Rechte dazu in `sql/rechte_procedures.sql`. Aufgerufen werden sie mit `CALL`.
 
 | Procedure | Parameter | Aufgabe |
 |---|---|---|
 | `sp_status_wechsel` | ticket_id, neuer_status, benutzer_id, kommentar | Wechsel prüfen (Workflow, Rolle, Kommentar), Status ändern, Kommentar schreiben, alles in einer Transaktion |
+| `sp_ticket_anlegen` (neu an Tag 7) | projekt_id, ersteller_id, titel, beschreibung, typ, schweregrad | Neues Ticket anlegen (F-01): Person, Rolle, Konto, Projekt, Titel (5 bis 200 Zeichen), Typ und Schweregrad prüfen, Status immer „Neu“, gibt die neue Ticketnummer zurück |
 | `sp_ticket_uebernehmen` | ticket_id, benutzer_id | Bestätigtes, freies Ticket der Entwicklung zuordnen und auf „In Arbeit“ setzen (Logik von Tag 4) |
 
 Regelverstöße melden die Procedures mit `SIGNAL SQLSTATE '45000'` und einem Text. Die Anwendung (`aktionen.php`) zeigt den Text an. Die Procedures laufen mit den Rechten ihres Erstellers (`SQL SECURITY DEFINER`): Die Konten der Rollen dürfen nicht direkt in `ticket` schreiben, aber die Procedure ausführen.

@@ -1,46 +1,17 @@
--- ===========================================================================
--- reset.sql – baut die Datenbank der Ticket-App komplett neu auf
--- ===========================================================================
--- ACHTUNG: Die Datenbank "ticketsystem" wird gelöscht und neu angelegt.
---          Alle Daten darin gehen verloren. Genau das ist gewollt: Nach dem
---          Ausführen haben alle denselben Ausgangsstand.
---
--- So führst du die Datei aus (Beispiel, siehe README.md):
---   mysql -u root
---   SOURCE sql/reset.sql;
---
--- Stand Tag 07 (Musterlösung M6): Neu an Tag 6 ist die Tabelle status_uebergang (TEIL 1, nach audit_log): der Workflow
--- der Tickets als Daten. Die Procedures, die sie benutzen, stehen in sql/prozeduren.sql.
--- Stand Tag 06 (Musterlösung M5): Neu an Tag 5 sind die Tabellen statushistorie und audit_log (TEIL 1, nach testfall).
--- Sie werden nicht von Hand befüllt, sondern von Triggern (siehe sql/trigger.sql).
--- Zur Erinnerung, Stand Tag 03: Musterlösung M2. Das sind die Tabellen von Tag 1 (M1), die Tabelle testfall,
--- der größere Datenbestand (200 Tickets) und das Ergebnis des Imports von Tag 2
--- (25 Testfälle, 40 Altfehler als Tickets 201 bis 240, siehe TEIL 4).
--- Neu an Tag 3: die Spalte benutzer.db_konto (zu welchem Datenbankkonto gehört wer).
--- Views und Datenbankkonten sind Aufgabe von Tag 3 und stehen in sql/views.sql und sql/rechte.sql.
--- An Tag 4 kam keine neue Tabelle dazu (Transaktionen).
---
--- Jede Änderung an der Datenbank gehört in diese Datei. Dann lässt sich der
--- Stand jederzeit wiederherstellen.
--- ===========================================================================
+-- reset.sql: baut die Datenbank ticketsystem komplett neu auf. ACHTUNG: löscht alle Daten darin.
+-- Ausführen in der mysql-Konsole: SOURCE sql/reset.sql;
+-- Neu an Tag 7: der Benutzer Testsystem (AUFGABE 1a). Keine neue Tabelle.
 
--- Zeichensatz der Verbindung: damit Umlaute unabhängig von den Einstellungen Deines
--- Terminals richtig gespeichert werden.
+-- Zeichensatz der Verbindung (Umlaute)
 SET NAMES utf8mb4;
 
 DROP DATABASE IF EXISTS ticketsystem;
--- Collation (Sortier- und Vergleichsregel): Alle Tabellen unten sagen nur DEFAULT CHARSET=utf8mb4 und bekommen damit die
--- Standard-Collation utf8mb4_general_ci. Die Datenbank muss dieselbe haben. Sonst bekommen die Parameter und Variablen
--- der Procedures (Tag 6) die Collation der Datenbank, und ein Vergleich mit einer Spalte scheitert mit
--- ERROR 1267 Illegal mix of collations. (Bis Tag 5 stand hier utf8mb4_unicode_ci; seit Tag 6 passt beides zusammen.)
+-- Collation wie die Tabellen (sonst ERROR 1267 in Procedures)
 CREATE DATABASE ticketsystem CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE ticketsystem;
 
 -- ---------------------------------------------------------------------------
--- TEIL 1: Tabellen
--- Das ER-Modell mit allen Spalten steht in docs/ER-Modell.md.
--- Reihenfolge beachten: Eine Tabelle, auf die ein Fremdschlüssel zeigt,
--- muss vorher angelegt sein.
+-- TEIL 1: Tabellen (ER-Modell: docs/ER-Modell.md)
 -- ---------------------------------------------------------------------------
 
 CREATE TABLE benutzer (
@@ -92,9 +63,7 @@ CREATE TABLE testfall (
   FOREIGN KEY (projekt_id) REFERENCES projekt(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- AUFGABE 1 (Tag 5): Verlauf der Statuswechsel und Änderungsprotokoll.
--- Beide Tabellen werden nicht von Hand befüllt, sondern von Triggern (sql/trigger.sql).
--- statushistorie gehört zum Ticket: Wird ein Ticket gelöscht, verschwindet auch sein Verlauf (ON DELETE CASCADE).
+-- statushistorie und audit_log (Tag 5, von Triggern befüllt)
 CREATE TABLE statushistorie (
   id           INT AUTO_INCREMENT PRIMARY KEY,
   ticket_id    INT NOT NULL,
@@ -118,18 +87,24 @@ CREATE TABLE audit_log (
   details      VARCHAR(500) NULL       -- was wurde geändert (zusätzlich zum Anforderungsdokument)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- AUFGABE 1 (Tag 6): Der Workflow der Tickets als Tabelle (Zustandsautomat).
--- Jede Zeile ist ein erlaubter Statuswechsel: von welchem Status nach welchem, und welche Rolle ihn ausführen darf.
--- Alles, was hier nicht steht, ist verboten. kommentar_pflicht = 1 heißt: Ohne Kommentar ist der Wechsel nicht erlaubt.
--- Die Procedure sp_status_wechsel (sql/prozeduren.sql) liest diese Tabelle. Ändert sich der Workflow, ändert man
--- eine Zeile statt den Programmcode.
--- Lege hier die Tabelle status_uebergang an und fülle sie (siehe Arbeitsauftrag, Aufgabe 1):
---   Spalten: von_status VARCHAR(20) NOT NULL, nach_status VARCHAR(20) NOT NULL,
---            rolle ENUM('Kunde','Support','Entwicklung','Admin') NOT NULL, kommentar_pflicht TINYINT(1) NOT NULL DEFAULT 0
---   Primärschlüssel: (von_status, nach_status). Engine InnoDB, DEFAULT CHARSET=utf8mb4.
---   Danach ein INSERT mit den 8 erlaubten Wechseln aus dem Arbeitsauftrag (Tabelle "Der Workflow als Daten").
---   Tipp: Ein Primärschlüssel aus zwei Spalten: PRIMARY KEY (von_status, nach_status)
+-- status_uebergang: der Workflow als Daten (Tag 6)
+CREATE TABLE status_uebergang (
+  von_status       VARCHAR(20) NOT NULL,
+  nach_status      VARCHAR(20) NOT NULL,
+  rolle            ENUM('Kunde','Support','Entwicklung','Admin') NOT NULL,
+  kommentar_pflicht TINYINT(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (von_status, nach_status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+INSERT INTO status_uebergang (von_status, nach_status, rolle, kommentar_pflicht) VALUES
+  ('Neu',         'In Prüfung',  'Support',     0),
+  ('In Prüfung',  'Bestätigt',   'Support',     0),
+  ('In Prüfung',  'Abgelehnt',   'Support',     1),
+  ('Bestätigt',   'In Arbeit',   'Entwicklung', 0),
+  ('In Arbeit',   'Gefixt',      'Entwicklung', 1),
+  ('Gefixt',      'Verifiziert', 'Support',     0),
+  ('Gefixt',      'In Arbeit',   'Support',     1),
+  ('Verifiziert', 'Geschlossen', 'Support',     0);
 
 
 -- ---------------------------------------------------------------------------
@@ -147,6 +122,9 @@ INSERT INTO benutzer (id, name, rolle, db_konto) VALUES
   (7, 'Nina Roth', 'Entwicklung', 'u_entwicklung'),
   (8, 'Felix Braun', 'Entwicklung', 'u_entwicklung'),
   (9, 'Alex Sommer', 'Admin', 'u_admin');
+
+-- AUFGABE 1a (Tag 7): Benutzer Testsystem (siehe Arbeitsauftrag)
+-- (Deine Lösung: ein INSERT INTO benutzer)
 
 INSERT INTO projekt (id, name) VALUES
   (1, 'Kundenportal'),

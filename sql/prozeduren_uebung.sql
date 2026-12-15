@@ -38,7 +38,13 @@ SELECT * FROM uebung_regal;   -- 3 Zeilen: Schrauben 100, Muttern 50, Dübel 0
 -- Prüfung:
 --   CALL sp_regal_zeigen();                                   -- 3 Zeilen
 
--- Schreibe Deine Lösung für Übung A hierher (mit DELIMITER // und DELIMITER ;).
+DELIMITER //
+DROP PROCEDURE IF EXISTS sp_regal_zeigen//
+CREATE PROCEDURE sp_regal_zeigen()
+BEGIN
+  SELECT id, artikel, bestand FROM uebung_regal ORDER BY id;
+END//
+DELIMITER ;
 
 
 -- ÜBUNG B: Procedure mit IN-Parametern. sp_zubuchen(p_artikel VARCHAR(50), p_menge INT) erhöht den Bestand des Artikels.
@@ -46,7 +52,13 @@ SELECT * FROM uebung_regal;   -- 3 Zeilen: Schrauben 100, Muttern 50, Dübel 0
 --   CALL sp_zubuchen('Schrauben', 20);
 --   SELECT bestand FROM uebung_regal WHERE artikel = 'Schrauben';   -- 120
 
--- Schreibe Deine Lösung für Übung B hierher (mit DELIMITER // und DELIMITER ;).
+DELIMITER //
+DROP PROCEDURE IF EXISTS sp_zubuchen//
+CREATE PROCEDURE sp_zubuchen(IN p_artikel VARCHAR(50), IN p_menge INT)
+BEGIN
+  UPDATE uebung_regal SET bestand = bestand + p_menge WHERE artikel = p_artikel;
+END//
+DELIMITER ;
 
 
 -- ÜBUNG C: Procedure mit OUT-Parameter. sp_bestand(IN p_artikel VARCHAR(50), OUT p_bestand INT) liefert den Bestand
@@ -58,7 +70,14 @@ SELECT * FROM uebung_regal;   -- 3 Zeilen: Schrauben 100, Muttern 50, Dübel 0
 --   SELECT @b;                                                 -- NULL (Antwort mit Begründung als Kommentar: Warum NULL?)
 -- Antwort: ...
 
--- Schreibe Deine Lösung für Übung C hierher (mit DELIMITER // und DELIMITER ;).
+DELIMITER //
+DROP PROCEDURE IF EXISTS sp_bestand//
+CREATE PROCEDURE sp_bestand(IN p_artikel VARCHAR(50), OUT p_bestand INT)
+BEGIN
+  SET p_bestand = NULL;   -- sonst bliebe bei einem unbekannten Artikel der alte Wert der Variablen stehen
+  SELECT bestand INTO p_bestand FROM uebung_regal WHERE artikel = p_artikel;
+END//
+DELIMITER ;
 
 
 -- ÜBUNG D: Ablaufsteuerung und eigene Fehler. sp_entnehmen(p_artikel VARCHAR(50), p_menge INT) bucht aus.
@@ -73,7 +92,26 @@ SELECT * FROM uebung_regal;   -- 3 Zeilen: Schrauben 100, Muttern 50, Dübel 0
 --   CALL sp_entnehmen('Muttern', 20);
 --   SELECT bestand FROM uebung_regal WHERE artikel = 'Muttern';     -- 30
 
--- Schreibe Deine Lösung für Übung D hierher (mit DELIMITER // und DELIMITER ;).
+DELIMITER //
+DROP PROCEDURE IF EXISTS sp_entnehmen//
+CREATE PROCEDURE sp_entnehmen(IN p_artikel VARCHAR(50), IN p_menge INT)
+BEGIN
+  DECLARE v_bestand INT;
+
+  IF p_menge <= 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Die Menge muss größer als 0 sein.';
+  END IF;
+
+  SELECT bestand INTO v_bestand FROM uebung_regal WHERE artikel = p_artikel;
+  IF v_bestand IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Den Artikel gibt es nicht.';
+  ELSEIF v_bestand < p_menge THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Nicht genug Bestand.';
+  ELSE
+    UPDATE uebung_regal SET bestand = bestand - p_menge WHERE artikel = p_artikel;
+  END IF;
+END//
+DELIMITER ;
 
 
 -- ÜBUNG E: Function. fn_bestandsampel(p_bestand INT) RETURNS VARCHAR(10) DETERMINISTIC liefert
@@ -83,7 +121,17 @@ SELECT * FROM uebung_regal;   -- 3 Zeilen: Schrauben 100, Muttern 50, Dübel 0
 --   -- Schrauben ok, Muttern ok (30 oder 50 je nach Stand), Dübel leer
 --   SELECT fn_bestandsampel(7);                                -- knapp
 
--- Schreibe Deine Lösung für Übung E hierher (mit DELIMITER // und DELIMITER ;).
+DELIMITER //
+DROP FUNCTION IF EXISTS fn_bestandsampel//
+CREATE FUNCTION fn_bestandsampel(p_bestand INT) RETURNS VARCHAR(10) DETERMINISTIC
+BEGIN
+  RETURN CASE
+           WHEN p_bestand <= 0  THEN 'leer'
+           WHEN p_bestand <= 20 THEN 'knapp'
+           ELSE 'ok'
+         END;
+END//
+DELIMITER ;
 
 
 -- ÜBUNG F: Fehlerbehandlung mit Transaktion. sp_umlagern(p_von VARCHAR(50), p_nach VARCHAR(50), p_menge INT)
@@ -101,7 +149,35 @@ SELECT * FROM uebung_regal;   -- 3 Zeilen: Schrauben 100, Muttern 50, Dübel 0
 --   CALL sp_umlagern('Schrauben', 'Muttern', 10);
 --   SELECT artikel, bestand FROM uebung_regal ORDER BY id;     -- Schrauben 110, Muttern 40 (nach Übung D)
 
--- Schreibe Deine Lösung für Übung F hierher (mit DELIMITER // und DELIMITER ;).
+DELIMITER //
+DROP PROCEDURE IF EXISTS sp_umlagern//
+CREATE PROCEDURE sp_umlagern(IN p_von VARCHAR(50), IN p_nach VARCHAR(50), IN p_menge INT)
+BEGIN
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+
+  IF p_menge <= 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Die Menge muss größer als 0 sein.';
+  END IF;
+
+  START TRANSACTION;
+
+  UPDATE uebung_regal SET bestand = bestand - p_menge WHERE artikel = p_von;
+  IF ROW_COUNT() = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Den Quellartikel gibt es nicht.';
+  END IF;
+
+  UPDATE uebung_regal SET bestand = bestand + p_menge WHERE artikel = p_nach;
+  IF ROW_COUNT() = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Den Zielartikel gibt es nicht.';
+  END IF;
+
+  COMMIT;
+END//
+DELIMITER ;
 
 
 -- AUFRÄUMEN und ansehen (Übung G, nur lesen):

@@ -39,10 +39,16 @@ function fehlertext(PDOException $e): string
  */
 function ticket_uebernehmen(PDO $pdo, int $ticketNr, int $benutzerId): array
 {
-    // AUFGABE 5 (Tag 6): Rufe die Procedure auf: CALL sp_ticket_uebernehmen(?, ?) mit Ticketnummer und Person
-    // (prepare, execute, danach closeCursor()). Bei Erfolg: ['ok' => true, 'meldung' => "Ticket $ticketNr übernommen."].
-    // Bei einer PDOException: ['ok' => false, 'meldung' => fehlertext($e)]. Die Prüfungen von Tag 4 stehen jetzt in der Procedure.
-    return ['ok' => false, 'meldung' => 'noch nicht gebaut (Aufgabe 5)'];
+    // Tag 6, Aufgabe 5: Rufe die Procedure auf: CALL sp_ticket_uebernehmen(?, ?) mit Ticketnummer und Person.
+    // Bei Erfolg: ['ok' => true, ...]. Bei einer PDOException: ['ok' => false, 'meldung' => fehlertext($e)].
+    try {
+        $st = $pdo->prepare('CALL sp_ticket_uebernehmen(?, ?)');
+        $st->execute([$ticketNr, $benutzerId]);
+        $st->closeCursor();
+        return ['ok' => true, 'meldung' => "Ticket $ticketNr übernommen."];
+    } catch (PDOException $e) {
+        return ['ok' => false, 'meldung' => fehlertext($e)];
+    }
 }
 
 /**
@@ -53,9 +59,15 @@ function ticket_uebernehmen(PDO $pdo, int $ticketNr, int $benutzerId): array
  */
 function ticket_status_wechseln(PDO $pdo, int $ticketNr, string $neuerStatus, int $benutzerId, string $kommentar): array
 {
-    // AUFGABE 5 (Tag 6): CALL sp_status_wechsel(?, ?, ?, ?) mit Ticketnummer, neuem Status, Person und Kommentar.
-    // Gleiches Muster wie oben. Meldung bei Erfolg: "Ticket $ticketNr hat jetzt den Status \"$neuerStatus\"."
-    return ['ok' => false, 'meldung' => 'noch nicht gebaut (Aufgabe 5)'];
+    // Tag 6, Aufgabe 5: CALL sp_status_wechsel(?, ?, ?, ?) mit Ticketnummer, neuem Status, Person und Kommentar.
+    try {
+        $st = $pdo->prepare('CALL sp_status_wechsel(?, ?, ?, ?)');
+        $st->execute([$ticketNr, $neuerStatus, $benutzerId, $kommentar]);
+        $st->closeCursor();
+        return ['ok' => true, 'meldung' => "Ticket $ticketNr hat jetzt den Status \"$neuerStatus\"."];
+    } catch (PDOException $e) {
+        return ['ok' => false, 'meldung' => fehlertext($e)];
+    }
 }
 
 /**
