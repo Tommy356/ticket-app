@@ -41,7 +41,43 @@ WHERE ersteller.db_konto = SUBSTRING_INDEX(USER(), '@', 1);
 -- AUFGABE 1b (Tag 7): v_kunde_ticket_detail und v_kunde_kommentare (Spalten und Filter: Arbeitsauftrag)
 
 -- (Deine Lösung: zwei CREATE OR REPLACE VIEW)
+CREATE OR REPLACE VIEW v_kunde_ticket_detail AS
+SELECT
+    t.id AS ticket_nr,
+    p.name AS projekt,
+    t.titel,
+    t.beschreibung,
+    t.typ,
+    t.schweregrad,
+    t.status,
+    b.name AS bearbeiter,
+    t.erstellt_am,
+    t.geaendert_am
+FROM ticket t
+JOIN projekt p
+    ON t.projekt_id = p.id
+JOIN benutzer e
+    ON t.ersteller_id = e.id
+LEFT JOIN benutzer b
+    ON t.bearbeiter_id = b.id
+WHERE e.db_konto = SUBSTRING_INDEX(USER(), '@', 1);
 
+CREATE OR REPLACE VIEW v_kunde_kommentare AS
+SELECT
+    k.id AS kommentar_nr,
+    t.id AS ticket_nr,
+    b.name AS autor,
+    k.text,
+    k.erstellt_am
+FROM kommentar k
+JOIN ticket t
+    ON k.ticket_id = t.id
+JOIN benutzer e
+    ON t.ersteller_id = e.id
+JOIN benutzer b
+    ON k.benutzer_id = b.id
+WHERE e.db_konto = SUBSTRING_INDEX(USER(), '@', 1)
+  AND k.intern = 0;
 
 -- v_verlauf (Tag 5)
 CREATE OR REPLACE VIEW v_verlauf AS

@@ -1,0 +1,1 @@
+SELECT bearbeiter_id from ticket where id=6;

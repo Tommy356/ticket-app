@@ -118,6 +118,124 @@ END//
 
 -- AUFGABE 2 (Tag 7): sp_ticket_anlegen (Parameter, Ablauf und Meldungen: Arbeitsauftrag)
 
+DELIMITER //
+
+DROP PROCEDURE IF EXISTS sp_ticket_anlegen//
+
+CREATE PROCEDURE sp_ticket_anlegen(
+    IN p_projekt_id INT,
+    IN p_ersteller_id INT,
+    IN p_titel VARCHAR(500),
+    IN p_beschreibung TEXT,
+    IN p_typ VARCHAR(20),
+    IN p_schweregrad VARCHAR(20)
+)
+BEGIN
+    DECLARE v_rolle VARCHAR(20);
+    DECLARE v_db_konto VARCHAR(255);
+    DECLARE v_aufrufer VARCHAR(255);
+    DECLARE v_projekt INT DEFAULT NULL;
+    DECLARE v_titel VARCHAR(500);
+
+    -- Fehlerbehandlung
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+    SET @benutzer_id = p_ersteller_id;
+
+    -- 1. Person prüfen
+    SELECT rolle, db_konto
+    INTO v_rolle, v_db_konto
+    FROM benutzer
+    WHERE id = p_ersteller_id;
+
+    IF v_rolle IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Die Person gibt es nicht.';
+    END IF;
+
+    -- 2. Rolle prüfen
+    IF v_rolle NOT IN ('Kunde', 'Support') THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Nur Kunden und Support dürfen Tickets anlegen.';
+    END IF;
+
+    -- 3. Aufrufer prüfen
+    SET v_aufrufer = SUBSTRING_INDEX(USER(), '@', 1);
+
+    IF v_aufrufer NOT IN ('root', 'u_admin')
+       AND (v_db_konto IS NULL OR v_db_konto <> v_aufrufer) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Dieses Datenbankkonto darf nur Tickets für die eigene Person anlegen.';
+    END IF;
+
+    -- 4. Projekt prüfen
+    SELECT id INTO v_projekt
+    FROM projekt
+    WHERE id = p_projekt_id;
+
+    IF v_projekt IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Das Projekt gibt es nicht.';
+    END IF;
+
+    -- 5. Titel bereinigen und prüfen
+    SET v_titel = TRIM(p_titel);
+
+    IF v_titel IS NULL OR CHAR_LENGTH(v_titel) < 5 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Der Titel muss mindestens 5 Zeichen lang sein.';
+    END IF;
+
+    IF CHAR_LENGTH(v_titel) > 200 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Der Titel darf höchstens 200 Zeichen lang sein.';
+    END IF;
+
+    -- 6. Typ prüfen
+    IF p_typ NOT IN ('Fehler', 'Wunsch') OR p_typ IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Der Typ muss Fehler oder Wunsch sein.';
+    END IF;
+
+    -- 7. Schweregrad prüfen
+    IF p_schweregrad NOT IN ('niedrig', 'mittel', 'hoch', 'kritisch')
+       OR p_schweregrad IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Der Schweregrad muss niedrig, mittel, hoch oder kritisch sein.';
+    END IF;
+
+    -- 8. Ticket anlegen
+    INSERT INTO ticket (
+        projekt_id,
+        ersteller_id,
+        titel,
+        beschreibung,
+        typ,
+        schweregrad
+    )
+    VALUES (
+        p_projekt_id,
+        p_ersteller_id,
+        v_titel,
+        NULLIF(TRIM(p_beschreibung), ''),
+        p_typ,
+        p_schweregrad
+    );
+
+    -- 9. Abschließen
+    COMMIT;
+
+    SELECT LAST_INSERT_ID() AS ticket_nr;
+
+END//
+
+DELIMITER ;
+
 -- (Deine Lösung: DROP PROCEDURE IF EXISTS sp_ticket_anlegen//  und CREATE PROCEDURE ... END//)
 
 DELIMITER ;

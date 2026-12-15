@@ -33,4 +33,23 @@ GRANT SELECT ON ticketsystem.v_verlauf TO 'u_entwicklung'@'localhost';
 
 -- AUFGABE 1c (Tag 7): Konto u_api mit vier GRANT SELECT (siehe Arbeitsauftrag)
 
+-- AUFGABE 1c: Rechte für u_api
+
+DROP USER IF EXISTS 'u_api'@'localhost';
+
+CREATE USER 'u_api'@'localhost'
+IDENTIFIED BY 'kurs_pw';
+
+GRANT SELECT ON ticketsystem.v_kunde_tickets
+TO 'u_api'@'localhost';
+
+GRANT SELECT ON ticketsystem.v_kunde_ticket_detail
+TO 'u_api'@'localhost';
+
+GRANT SELECT ON ticketsystem.v_kunde_kommentare
+TO 'u_api'@'localhost';
+
+GRANT SELECT ON ticketsystem.v_verlauf
+TO 'u_api'@'localhost';
+
 -- (Deine Lösung: DROP USER, CREATE USER und vier GRANT SELECT)
