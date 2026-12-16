@@ -25,7 +25,7 @@ if (!fs.existsSync(datei)) {
   // EJSON liest auch die Schreibweise {"$date": "..."} und macht daraus ein echtes Datum.
   const berichte = EJSON.parse(fs.readFileSync(datei, "utf8"));
 
-  db = db.getSiblingDB("ticketsystem");      // entspricht: use ticketsystem
+  db = db.getSiblingDB("ticketsystem");       // entspricht: use ticketsystem
   db.fehlerberichte.drop();                   // Sammlung löschen (samt Index)
   const ergebnis = db.fehlerberichte.insertMany(berichte);
 

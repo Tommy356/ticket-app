@@ -1,0 +1,216 @@
+Tag 08 - SQL-Statements und MongoDB-Befehle aus der Präsentation
+Zum Kopieren und Einfügen. Die Blöcke stehen in der Reihenfolge der Folien.
+  [SQL]      gehört in die mysql-Konsole (Datenbank ticketsystem). Die Tabellen des Tickets legt sql/alles.sql an.
+  [mongosh]  gehört in die MongoDB-Konsole mongosh. Startet mongosh im Projektordner und ladet zuerst die Berichte:
+             load("mongo/berichte_laden.js")   (Ausgangsstand mit 13 Berichten, beliebig oft wiederholbar)
+In mongosh sind Zeilen mit // Kommentare, in SQL Zeilen mit --.
+Die SQL-Blöcke zu den Folien 17 und 22 sind nur zum Vergleich mit MongoDB da: Eine Tabelle fehlerbericht gibt es in MariaDB nicht, sie liefern einen Fehler.
+Nicht enthalten: das PHP (Folie 5), das Beispieldokument (Folie 14) und die GovData-Adresse (Folie 33). Die stehen in Tag08_Code.txt.
+Die Prüfungsaufgaben P7 bis P9 stehen in sql/pruefungsstil_tag08.sql, die Aufgaben zu MongoDB in mongo/aufgaben.js.
+Getestet: die SQL-Blöcke mit MariaDB 10.11, die mongosh-Blöcke mit MongoDB 9.0.9 und mongosh 2.14.4 unter macOS.
+Nicht getestet: XAMPP (MariaDB 10.4.28) und Windows.
+
+
+Folie 07 - Prüfungsstil: Lösungen zu P4 und P5: P4: Tickets je Projekt und Typ   [SQL]
+------------------------------------------------------------
+SELECT p.name AS projekt, t.typ, COUNT(*) AS anzahl
+  FROM ticket t
+  JOIN projekt p ON p.id = t.projekt_id
+ GROUP BY p.id, p.name, t.typ
+ ORDER BY p.name, t.typ;
+
+Folie 07 - Prüfungsstil: Lösungen zu P4 und P5: P5: kritisch, neu, ohne Kommentar   [SQL]
+------------------------------------------------------------
+SELECT t.id AS ticket_nr, t.titel, p.name AS projekt
+  FROM ticket t
+  JOIN projekt p ON p.id = t.projekt_id
+ WHERE t.schweregrad = 'kritisch' AND t.status = 'Neu'
+   AND NOT EXISTS (SELECT 1 FROM kommentar k
+                    WHERE k.ticket_id = t.id)
+ ORDER BY t.id;
+
+Folie 08 - Prüfungsstil: Lösung zu P6   [SQL]
+------------------------------------------------------------
+SET @sg = 'hoch';
+SET @st = 'In Arbeit';
+
+PREPARE zaehle FROM
+  'SELECT COUNT(*) AS anzahl
+     FROM ticket
+    WHERE schweregrad = ? AND status = ?';
+
+EXECUTE zaehle USING @sg, @st;
+
+DEALLOCATE PREPARE zaehle;
+
+Folie 15 - MongoDB starten: die Konsole mongosh   [mongosh]
+------------------------------------------------------------
+// Die erste Zeile (mongosh) gehört ins Terminal, im Projektordner. Alles Weitere in mongosh.
+// Die letzte Zeile (exit) beendet mongosh: erst eingeben, wenn Ihr fertig seid.
+mongosh
+
+show dbs
+load("mongo/berichte_laden.js")
+show collections
+db.fehlerberichte.countDocuments()
+db.fehlerberichte.findOne({ ticket_id: 9 })
+
+exit
+
+Folie 16 - Einfügen: insertOne   [mongosh]
+------------------------------------------------------------
+// Nichts muss vorher angelegt werden: Sammlung und Datenbank entstehen beim ersten Einfügen.
+db.demo.insertOne({
+  ticket_id: 1,
+  titel: "Login-Seite lädt nicht",
+  umgebung: { os: "Windows 11" }
+})
+
+db.demo.find()
+
+db.demo.drop()
+
+Folie 17 - Suchen: find mit Filter und Projektion: Filter: welche Dokumente?   [mongosh]
+------------------------------------------------------------
+db.fehlerberichte.find({ reproduzierbar: "manchmal" })
+
+Folie 17 - Suchen: find mit Filter und Projektion: Projektion: welche Felder?   [mongosh]
+------------------------------------------------------------
+db.fehlerberichte.find(
+  { reproduzierbar: "manchmal" },
+  { _id: 0, ticket_id: 1, titel: 1 }
+)
+
+Folie 17 - Suchen: find mit Filter und Projektion: Dasselbe in SQL   [SQL]
+------------------------------------------------------------
+-- Nur zum Vergleich. Eine Tabelle fehlerbericht gibt es in MariaDB nicht.
+SELECT ticket_id, titel FROM fehlerbericht
+ WHERE reproduzierbar = 'manchmal';
+
+Folie 18 - In Unterdokumente und Listen greifen: Feld im Unterdokument: mit Punkt, in Anführungszeichen   [mongosh]
+------------------------------------------------------------
+db.fehlerberichte.find({ "umgebung.browser": "Firefox" })
+
+Folie 18 - In Unterdokumente und Listen greifen: Wert in einer Liste   [mongosh]
+------------------------------------------------------------
+db.fehlerberichte.find({ schritte: "App öffnen" })
+
+Folie 18 - In Unterdokumente und Listen greifen: Feld in einer Liste von Unterdokumenten   [mongosh]
+------------------------------------------------------------
+db.fehlerberichte.find({ "anhaenge.typ": "Video" })
+
+Folie 19 - Vergleichen: Operatoren mit $   [mongosh]
+------------------------------------------------------------
+// Folie 19 zeigt die Operatoren als Tabelle. Hier dieselben Beispiele als ganze Befehle.
+// Erwartete Ergebnisse im Ausgangsstand (13 Berichte) stehen jeweils dahinter.
+
+// $gt: größer als
+db.fehlerberichte.find({ ticket_id: { $gt: 20 } }, { _id: 0, ticket_id: 1 })
+// Tickets 26, 37, 48
+
+// $in: einer aus einer Liste
+db.fehlerberichte.find({ ticket_id: { $in: [1, 2, 5] } }, { _id: 0, ticket_id: 1 })
+// Tickets 1, 2, 5
+
+// $ne: ungleich
+db.fehlerberichte.find({ reproduzierbar: { $ne: "immer" } }, { _id: 0, ticket_id: 1, reproduzierbar: 1 })
+// Tickets 5, 14, 48
+
+// $exists: das Feld ist vorhanden
+db.fehlerberichte.countDocuments({ logauszug: { $exists: true } })
+// 5
+
+// $or: oder
+db.fehlerberichte.find({ $or: [ { "umgebung.os": "iOS 17" }, { "umgebung.os": "iOS 18" } ] }, { _id: 0, ticket_id: 1 })
+// Tickets 5, 11
+
+Folie 20 - Sortieren, begrenzen, zählen   [mongosh]
+------------------------------------------------------------
+// die drei ältesten Berichte
+db.fehlerberichte.find({}, { _id: 0, ticket_id: 1, erstellt_am: 1 })
+  .sort({ erstellt_am: 1 })
+  .limit(3)
+
+// wie viele Berichte kommen vom PC?
+db.fehlerberichte.countDocuments({ "umgebung.geraet": "PC" })
+
+// welche Geräte kommen vor?
+db.fehlerberichte.distinct("umgebung.geraet")
+
+Folie 21 - Ändern und löschen   [mongosh]
+------------------------------------------------------------
+// Ändert den Bericht zu Ticket 10. Zurück zum Ausgangsstand: load("mongo/berichte_laden.js")
+db.fehlerberichte.updateOne(
+  { ticket_id: 10 },                         // welches Dokument?
+  { $set: { reproduzierbar: "meistens" } }   // was ändern?
+)
+
+db.fehlerberichte.updateOne(
+  { ticket_id: 10 },
+  { $push: { schritte: "Mit 100 Kunden klappt der Export" } }
+)
+
+db.fehlerberichte.deleteOne({ ticket_id: 9999 })
+
+Folie 22 - Auswerten: aggregate: MongoDB   [mongosh]
+------------------------------------------------------------
+db.fehlerberichte.aggregate([
+  { $match: { "umgebung.geraet": "PC" } },
+  { $group: { _id: "$umgebung.browser",
+              anzahl: { $sum: 1 } } },
+  { $sort:  { anzahl: -1, _id: 1 } }
+])
+
+Folie 22 - Auswerten: aggregate: SQL zum Vergleich   [SQL]
+------------------------------------------------------------
+-- Nur zum Vergleich. Eine Tabelle fehlerbericht gibt es in MariaDB nicht.
+SELECT browser, COUNT(*) AS anzahl
+  FROM fehlerbericht
+ WHERE geraet = 'PC'
+ GROUP BY browser
+ ORDER BY anzahl DESC, browser;
+
+Folie 23 - Index: schneller finden   [mongosh]
+------------------------------------------------------------
+// Der Index bleibt bestehen, bis die Berichte neu geladen werden: load("mongo/berichte_laden.js")
+db.fehlerberichte.find({ ticket_id: 9 }).explain("executionStats")
+// ohne Index:  COLLSCAN, totalDocsExamined: 13
+
+db.fehlerberichte.createIndex({ ticket_id: 1 })
+
+db.fehlerberichte.find({ ticket_id: 9 }).explain("executionStats")
+// mit Index:   IXSCAN,   totalDocsExamined: 2
+
+db.fehlerberichte.getIndexes()
+
+Folie 24 - Kein Schema: Freiheit und Falle   [mongosh]
+------------------------------------------------------------
+// Fügt absichtlich zwei fehlerhafte Berichte ein und löscht sie am Ende wieder.
+db.fehlerberichte.insertOne({ ticket_id: "9", titl: "Tippfehler" })
+// wird gespeichert: Text statt Zahl, titl statt titel
+
+db.fehlerberichte.countDocuments({ ticket_id: 9 })
+// 2: der neue Bericht fehlt
+
+db.fehlerberichte.insertOne({ ticket_id: 9999, titel: "Kein Ticket" })
+// wird gespeichert: Ticket 9999 gibt es nicht
+
+db.fehlerberichte.deleteMany({ ticket_id: { $in: ["9", 9999] } })
+// aufräumen: 2 Dokumente gelöscht
+
+Folie 27 - Geht das auch in MariaDB? Die JSON-Spalte   [SQL]
+------------------------------------------------------------
+-- Zum Ansehen. Die Tabelle legt sql/fehlerbericht_relational.sql (Teil B) an und füllt sie:
+--   SOURCE sql/fehlerbericht_relational.sql;
+-- Danach genügt das SELECT. Ein zweites CREATE TABLE meldet, dass es die Tabelle schon gibt.
+CREATE TABLE uebung_bericht_json (
+  id        INT AUTO_INCREMENT PRIMARY KEY,
+  ticket_id INT NOT NULL,
+  daten     JSON NOT NULL,
+  FOREIGN KEY (ticket_id) REFERENCES ticket (id)
+);
+
+SELECT ticket_id,
+       JSON_VALUE(daten, '$.umgebung.os') AS os,
+       JSON_LENGTH(daten, '$.schritte')   AS anzahl_schritte
+  FROM uebung_bericht_json;
