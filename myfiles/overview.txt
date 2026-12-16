@@ -1,0 +1,132 @@
+MariaDB [ticketsystem]> SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, IS_NULLABLE, COLUMN_KEY FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'ticketsystem' ORDER BY TABLE_NAME, ORDINAL_POSITION;
++------------------------+---------------------+-----------+-------------+------------+
+| TABLE_NAME             | COLUMN_NAME         | DATA_TYPE | IS_NULLABLE | COLUMN_KEY |
++------------------------+---------------------+-----------+-------------+------------+
+| audit_log              | id                  | int       | NO          | PRI        |
+| audit_log              | tabelle             | varchar   | NO          |            |
+| audit_log              | datensatz_id        | int       | NO          |            |
+| audit_log              | aktion              | enum      | NO          |            |
+| audit_log              | benutzer_id         | int       | YES         |            |
+| audit_log              | zeitpunkt           | datetime  | NO          |            |
+| audit_log              | details             | varchar   | YES         |            |
+| benutzer               | id                  | int       | NO          | PRI        |
+| benutzer               | name                | varchar   | NO          |            |
+| benutzer               | rolle               | enum      | NO          |            |
+| benutzer               | db_konto            | varchar   | YES         |            |
+| kommentar              | id                  | int       | NO          | PRI        |
+| kommentar              | ticket_id           | int       | NO          | MUL        |
+| kommentar              | benutzer_id         | int       | NO          | MUL        |
+| kommentar              | text                | text      | NO          |            |
+| kommentar              | intern              | tinyint   | NO          |            |
+| kommentar              | erstellt_am         | datetime  | NO          |            |
+| projekt                | id                  | int       | NO          | PRI        |
+| projekt                | name                | varchar   | NO          |            |
+| statushistorie         | id                  | int       | NO          | PRI        |
+| statushistorie         | ticket_id           | int       | NO          | MUL        |
+| statushistorie         | alter_status        | varchar   | YES         |            |
+| statushistorie         | neuer_status        | varchar   | NO          |            |
+| statushistorie         | benutzer_id         | int       | YES         | MUL        |
+| statushistorie         | zeitpunkt           | datetime  | NO          |            |
+| status_uebergang       | von_status          | varchar   | NO          | PRI        |
+| status_uebergang       | nach_status         | varchar   | NO          | PRI        |
+| status_uebergang       | rolle               | enum      | NO          |            |
+| status_uebergang       | kommentar_pflicht   | tinyint   | NO          |            |
+| testfall               | id                  | int       | NO          | PRI        |
+| testfall               | projekt_id          | int       | NO          | MUL        |
+| testfall               | titel               | varchar   | NO          |            |
+| testfall               | erwartetes_ergebnis | text      | NO          |            |
+| ticket                 | id                  | int       | NO          | PRI        |
+| ticket                 | projekt_id          | int       | NO          | MUL        |
+| ticket                 | ersteller_id        | int       | NO          | MUL        |
+| ticket                 | bearbeiter_id       | int       | YES         | MUL        |
+| ticket                 | titel               | varchar   | NO          |            |
+| ticket                 | beschreibung        | text      | YES         |            |
+| ticket                 | typ                 | enum      | NO          |            |
+| ticket                 | schweregrad         | enum      | NO          |            |
+| ticket                 | status              | varchar   | NO          |            |
+| ticket                 | erstellt_am         | datetime  | NO          |            |
+| ticket                 | geaendert_am        | datetime  | NO          |            |
+| uebung_bericht         | id                  | int       | NO          | PRI        |
+| uebung_bericht         | ticket_id           | int       | NO          | MUL        |
+| uebung_bericht         | gemeldet_von        | varchar   | NO          |            |
+| uebung_bericht         | erstellt_am         | datetime  | NO          |            |
+| uebung_bericht         | geraet              | varchar   | YES         |            |
+| uebung_bericht         | os                  | varchar   | YES         |            |
+| uebung_bericht         | browser             | varchar   | YES         |            |
+| uebung_bericht         | browser_version     | varchar   | YES         |            |
+| uebung_bericht         | app_version         | varchar   | YES         |            |
+| uebung_bericht         | zeitzone            | varchar   | YES         |            |
+| uebung_bericht         | netz                | varchar   | YES         |            |
+| uebung_bericht         | erwartet            | text      | NO          |            |
+| uebung_bericht         | tatsaechlich        | text      | NO          |            |
+| uebung_bericht         | logauszug           | text      | YES         |            |
+| uebung_bericht         | reproduzierbar      | varchar   | YES         |            |
+| uebung_bericht_anhang  | id                  | int       | NO          | PRI        |
+| uebung_bericht_anhang  | bericht_id          | int       | NO          | MUL        |
+| uebung_bericht_anhang  | datei               | varchar   | NO          |            |
+| uebung_bericht_anhang  | typ                 | varchar   | NO          |            |
+| uebung_bericht_json    | id                  | int       | NO          | PRI        |
+| uebung_bericht_json    | ticket_id           | int       | NO          | MUL        |
+| uebung_bericht_json    | daten               | longtext  | NO          |            |
+| uebung_bericht_schritt | bericht_id          | int       | NO          | PRI        |
+| uebung_bericht_schritt | nr                  | int       | NO          | PRI        |
+| uebung_bericht_schritt | text                | varchar   | NO          |            |
+| v_entwicklung_tickets  | ticket_nr           | int       | NO          |            |
+| v_entwicklung_tickets  | projekt             | varchar   | NO          |            |
+| v_entwicklung_tickets  | titel               | varchar   | NO          |            |
+| v_entwicklung_tickets  | beschreibung        | text      | YES         |            |
+| v_entwicklung_tickets  | typ                 | enum      | NO          |            |
+| v_entwicklung_tickets  | schweregrad         | enum      | NO          |            |
+| v_entwicklung_tickets  | status              | varchar   | NO          |            |
+| v_entwicklung_tickets  | bearbeiter          | varchar   | YES         |            |
+| v_entwicklung_tickets  | erstellt_am         | datetime  | NO          |            |
+| v_entwicklung_tickets  | geaendert_am        | datetime  | NO          |            |
+| v_entwicklung_tickets  | kommentare          | bigint    | YES         |            |
+| v_kunde_kommentare     | kommentar_nr        | int       | NO          |            |
+| v_kunde_kommentare     | ticket_nr           | int       | NO          |            |
+| v_kunde_kommentare     | autor               | varchar   | NO          |            |
+| v_kunde_kommentare     | text                | text      | NO          |            |
+| v_kunde_kommentare     | erstellt_am         | datetime  | NO          |            |
+| v_kunde_tickets        | ticket_nr           | int       | NO          |            |
+| v_kunde_tickets        | projekt             | varchar   | NO          |            |
+| v_kunde_tickets        | titel               | varchar   | NO          |            |
+| v_kunde_tickets        | typ                 | enum      | NO          |            |
+| v_kunde_tickets        | schweregrad         | enum      | NO          |            |
+| v_kunde_tickets        | status              | varchar   | NO          |            |
+| v_kunde_tickets        | bearbeiter          | varchar   | YES         |            |
+| v_kunde_tickets        | erstellt_am         | datetime  | NO          |            |
+| v_kunde_tickets        | kommentare          | bigint    | YES         |            |
+| v_kunde_ticket_detail  | ticket_nr           | int       | NO          |            |
+| v_kunde_ticket_detail  | projekt             | varchar   | NO          |            |
+| v_kunde_ticket_detail  | titel               | varchar   | NO          |            |
+| v_kunde_ticket_detail  | beschreibung        | text      | YES         |            |
+| v_kunde_ticket_detail  | typ                 | enum      | NO          |            |
+| v_kunde_ticket_detail  | schweregrad         | enum      | NO          |            |
+| v_kunde_ticket_detail  | status              | varchar   | NO          |            |
+| v_kunde_ticket_detail  | bearbeiter          | varchar   | YES         |            |
+| v_kunde_ticket_detail  | erstellt_am         | datetime  | NO          |            |
+| v_kunde_ticket_detail  | geaendert_am        | datetime  | NO          |            |
+| v_support_tickets      | ticket_nr           | int       | NO          |            |
+| v_support_tickets      | projekt             | varchar   | NO          |            |
+| v_support_tickets      | titel               | varchar   | NO          |            |
+| v_support_tickets      | typ                 | enum      | NO          |            |
+| v_support_tickets      | schweregrad         | enum      | NO          |            |
+| v_support_tickets      | status              | varchar   | NO          |            |
+| v_support_tickets      | ersteller           | varchar   | NO          |            |
+| v_support_tickets      | bearbeiter          | varchar   | YES         |            |
+| v_support_tickets      | erstellt_am         | datetime  | NO          |            |
+| v_support_tickets      | geaendert_am        | datetime  | NO          |            |
+| v_support_tickets      | kommentare          | bigint    | YES         |            |
+| v_support_tickets      | davon_intern        | bigint    | YES         |            |
+| v_verlauf              | eintrag_nr          | int       | NO          |            |
+| v_verlauf              | ticket_nr           | int       | NO          |            |
+| v_verlauf              | titel               | varchar   | NO          |            |
+| v_verlauf              | zeitpunkt           | datetime  | NO          |            |
+| v_verlauf              | alter_status        | varchar   | YES         |            |
+| v_verlauf              | neuer_status        | varchar   | NO          |            |
+| v_verlauf              | person              | varchar   | YES         |            |
++------------------------+---------------------+-----------+-------------+------------+
+123 rows in set (0.014 sec)
+
+MariaDB [ticketsystem]> 
+MariaDB [ticketsystem]> notee;

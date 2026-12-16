@@ -22,7 +22,16 @@ USE ticketsystem;
 -- Ausgabe: Name der Person und Anzahl (Spalte anzahl), die meisten zuerst.
 -- Erwartet: 2 Zeilen.
 
-
+SELECT
+    b.name,
+    COUNT(t.id) AS anzahl
+FROM ticket t
+JOIN benutzer b ON t.ersteller_id = b.id
+WHERE t.status NOT IN ('Geschlossen', 'Abgelehnt')
+  AND t.schweregrad IN ('hoch', 'kritisch')
+GROUP BY b.id, b.name
+HAVING COUNT(t.id) >= 10
+ORDER BY anzahl DESC;
 
 -- AUFGABE P8 (5 Punkte, Unterabfrage mit Bezug nach außen): Zeige für jedes Projekt das neueste Ticket
 -- (das mit dem spätesten Wert in erstellt_am).
@@ -30,14 +39,37 @@ USE ticketsystem;
 -- Tipp: In der Unterabfrage steht MAX(erstellt_am) für dasselbe Projekt wie in der äußeren Abfrage.
 -- Erwartet: 2 Zeilen.
 
-
+SELECT
+    p.name AS projekt,
+    t.id AS ticket_nr,
+    t.titel,
+    t.erstellt_am
+FROM ticket t
+JOIN projekt p ON t.projekt_id = p.id
+WHERE t.erstellt_am = (
+    SELECT MAX(t2.erstellt_am)
+    FROM ticket t2
+    WHERE t2.projekt_id = t.projekt_id
+)
+ORDER BY p.name;
 
 -- AUFGABE P9 (4 Punkte, LEFT JOIN und Zählen): Wie viele Kommentare hat jede Person geschrieben?
 -- Auch Personen ohne Kommentar gehören in die Liste, mit der Anzahl 0.
 -- Ausgabe: Name, Rolle und Anzahl (Spalte anzahl), die meisten zuerst, bei gleicher Anzahl nach dem Namen.
 -- Erwartet: 10 Zeilen, bei zwei Personen steht 0.
 
-
+SELECT
+    b.name,
+    b.rolle,
+    COUNT(k.id) AS anzahl
+FROM benutzer b
+LEFT JOIN kommentar k ON b.id = k.benutzer_id
+GROUP BY b.id, b.name, b.rolle
+ORDER BY anzahl DESC, b.name ASC;
 
 -- ZUSATZFRAGE (ohne Punkte, zum Nachdenken): In P9 liefert COUNT(*) bei den zwei Personen ohne Kommentar eine 1
 -- und nicht 0. Warum? Schreibe zwei Sätze als Kommentar.
+
+-- COUNT(*) zählt jede Zeile, die durch den LEFT JOIN entsteht,
+-- auch wenn die Spalten der Kommentar-Tabelle den Wert NULL enthalten.
+-- COUNT(k.id) zählt dagegen nur Zeilen mit einer vorhandenen Kommentar-ID.

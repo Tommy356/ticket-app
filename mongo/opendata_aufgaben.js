@@ -30,18 +30,38 @@ function zeige(titel, ergebnis) {
 
 // AUFGABE 7a: Wie viele Datensätze liegen in der Sammlung opendata? Erwartet: 7.
 // (Deine Lösung)
+db.opendata.countDocuments({})
 
 // AUFGABE 7b: Zeige von allen Datensätzen den Titel, das Portal (organization.title) und die
 // Anzahl der Ressourcen (num_resources), ohne _id, sortiert nach dem Titel.
 // (Deine Lösung)
+db.opendata.find(
+  {},
+  {
+    _id: 0,
+    title: 1,
+    "organization.title": 1,
+    num_resources: 1
+  }
+).sort({ title: 1 })
 
 // AUFGABE 7c: Welche Datensätze bieten mindestens eine CSV-Datei an? Zeige nur den Titel.
 // Das Format steht als Adresse im Feld format: http://publications.europa.eu/resource/authority/file-type/CSV
 // Erwartet: 3 Datensätze.
 // (Deine Lösung)
-
+db.opendata.find(
+  {
+    "resources.format":
+      "http://publications.europa.eu/resource/authority/file-type/CSV"
+  },
+  {
+    _id: 0,
+    title: 1
+  }
+)
 // AUFGABE 7d: Welche Lizenzen kommen bei den Ressourcen vor? Erwartet: 2 verschiedene.
 // (Deine Lösung. Tipp: db.opendata.distinct("feldname") liefert jeden Wert einmal)
+db.opendata.distinct("resources.license")
 
 // AUFGABE 7e (vorgegeben, nur ausführen und lesen): Wie viele Ressourcen gibt es je Lizenz?
 // $unwind macht aus einem Dokument mit einer Liste viele Dokumente, eines je Listeneintrag.
@@ -59,3 +79,18 @@ zeige("7e: Ressourcen je Lizenz",
 // Schreibe danach als Kommentar den Quellenvermerk, den die Lizenz dl-de/by-2-0 verlangt,
 // wenn Du die CSV-Datei in einem eigenen Programm verwendest (drei Angaben, siehe Arbeitsauftrag).
 // (Deine Lösung und Dein Quellenvermerk als Kommentar)
+db.opendata.find(
+  { title: "Schulferien NRW" },
+  {
+    _id: 0,
+    title: 1,
+    extras: 1,
+    "resources.format": 1,
+    "resources.license": 1,
+    "resources.url": 1
+  }
+)
+
+// „Datenlizenz Deutschland – Namensnennung – Version 2.0“ oder „dl-de/by
+//2-0“ mit Verweis auf den Lizenztext unter www.govdata.de/dl-de/by-2-0
+// https://www.govdata.de/ckan/api/3/action/package_search?q=schulferien&rows=10
