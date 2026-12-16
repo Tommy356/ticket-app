@@ -1,0 +1,335 @@
+[
+  {
+    "ticket_id": 1,
+    "titel": "Login-Seite lädt nicht",
+    "gemeldet_von": "Lena Brandt",
+    "erstellt_am": {
+      "$date": "2026-11-02T09:20:00Z"
+    },
+    "umgebung": {
+      "geraet": "PC",
+      "os": "Windows 11",
+      "browser": "Firefox",
+      "browser_version": "132"
+    },
+    "schritte": [
+      "Kundenportal im Browser öffnen",
+      "Auf „Anmelden“ klicken",
+      "Die Seite bleibt weiß"
+    ],
+    "erwartet": "Das Anmeldeformular erscheint.",
+    "tatsaechlich": "Die Seite bleibt leer, der Ladekreis dreht sich endlos.",
+    "reproduzierbar": "immer",
+    "anhaenge": [
+      {
+        "datei": "login_weiss.png",
+        "typ": "Screenshot"
+      }
+    ]
+  },
+  {
+    "ticket_id": 2,
+    "titel": "Passwort vergessen: Mail kommt nicht an",
+    "gemeldet_von": "Tobias Weiss",
+    "erstellt_am": {
+      "$date": "2026-11-02T10:55:00Z"
+    },
+    "umgebung": {
+      "geraet": "PC",
+      "os": "macOS 15",
+      "browser": "Safari",
+      "browser_version": "18"
+    },
+    "schritte": [
+      "Auf „Passwort vergessen“ klicken",
+      "E-Mail-Adresse eingeben",
+      "Auf „Senden“ klicken",
+      "Eine Stunde warten"
+    ],
+    "erwartet": "Eine E-Mail mit einem Link zum Zurücksetzen kommt an.",
+    "tatsaechlich": "Es kommt keine E-Mail, auch nicht im Spam-Ordner.",
+    "reproduzierbar": "immer",
+    "mailanbieter": "beispielmail.example"
+  },
+  {
+    "ticket_id": 5,
+    "titel": "Termin wird doppelt angezeigt",
+    "gemeldet_von": "Tobias Weiss",
+    "erstellt_am": {
+      "$date": "2026-11-04T11:30:00Z"
+    },
+    "umgebung": {
+      "geraet": "Smartphone",
+      "os": "iOS 18",
+      "app_version": "2.3.0"
+    },
+    "schritte": [
+      "Neuen Termin anlegen",
+      "Zur Wochenansicht wechseln"
+    ],
+    "erwartet": "Der Termin steht einmal in der Woche.",
+    "tatsaechlich": "Der Termin steht zweimal untereinander.",
+    "reproduzierbar": "manchmal",
+    "anhaenge": [
+      {
+        "datei": "woche_doppelt.png",
+        "typ": "Screenshot"
+      }
+    ]
+  },
+  {
+    "ticket_id": 6,
+    "titel": "Umlaute im Namen werden falsch angezeigt",
+    "gemeldet_von": "Sofia Klein",
+    "erstellt_am": {
+      "$date": "2026-11-04T14:25:00Z"
+    },
+    "umgebung": {
+      "geraet": "PC",
+      "os": "Windows 11",
+      "browser": "Chrome",
+      "browser_version": "131"
+    },
+    "schritte": [
+      "Profil öffnen",
+      "Namen „Jörg Müßig“ eintragen",
+      "Speichern",
+      "Seite neu laden"
+    ],
+    "erwartet": "Der Name steht mit Umlauten da.",
+    "tatsaechlich": "Angezeigt wird „JÃ¶rg MÃ¼ÃŸig“.",
+    "reproduzierbar": "immer",
+    "vermutung": "Zeichensatz der Seite oder der Verbindung ist nicht UTF-8."
+  },
+  {
+    "ticket_id": 9,
+    "titel": "App stürzt beim Öffnen des Kalenders ab",
+    "gemeldet_von": "Sofia Klein",
+    "erstellt_am": {
+      "$date": "2026-11-06T08:20:00Z"
+    },
+    "umgebung": {
+      "geraet": "Smartphone",
+      "os": "Android 14",
+      "app_version": "2.3.1"
+    },
+    "schritte": [
+      "App öffnen",
+      "Unten auf „Kalender“ tippen",
+      "Die App schließt sich sofort"
+    ],
+    "erwartet": "Der Kalender wird angezeigt.",
+    "tatsaechlich": "Die App schließt sich ohne Meldung.",
+    "logauszug": "FATAL EXCEPTION: main\njava.lang.NullPointerException\n  at CalendarView.onCreate(CalendarView.kt:42)",
+    "reproduzierbar": "immer",
+    "anhaenge": [
+      {
+        "datei": "absturz.mp4",
+        "typ": "Video"
+      },
+      {
+        "datei": "logcat.txt",
+        "typ": "Log"
+      }
+    ]
+  },
+  {
+    "ticket_id": 9,
+    "titel": "App stürzt beim Öffnen des Kalenders ab",
+    "gemeldet_von": "Jonas Maier",
+    "erstellt_am": {
+      "$date": "2026-11-06T10:05:00Z"
+    },
+    "umgebung": {
+      "geraet": "Tablet",
+      "os": "Android 13",
+      "app_version": "2.3.1"
+    },
+    "schritte": [
+      "App öffnen",
+      "Unten auf „Kalender“ tippen"
+    ],
+    "erwartet": "Der Kalender wird angezeigt.",
+    "tatsaechlich": "Absturz wie beim Kunden. Mit App-Version 2.2.9 tritt der Fehler nicht auf.",
+    "logauszug": "FATAL EXCEPTION: main\njava.lang.NullPointerException\n  at CalendarView.onCreate(CalendarView.kt:42)",
+    "reproduzierbar": "immer",
+    "nachgestellt_durch": "Support"
+  },
+  {
+    "ticket_id": 10,
+    "titel": "Export der Kundenliste bricht ab",
+    "gemeldet_von": "Lena Brandt",
+    "erstellt_am": {
+      "$date": "2026-11-06T13:45:00Z"
+    },
+    "umgebung": {
+      "geraet": "PC",
+      "os": "Windows 10",
+      "browser": "Edge",
+      "browser_version": "131"
+    },
+    "schritte": [
+      "Kundenliste öffnen",
+      "Filter „alle Kunden“ wählen",
+      "Auf „Export als CSV“ klicken"
+    ],
+    "erwartet": "Eine CSV-Datei mit allen Kunden wird heruntergeladen.",
+    "tatsaechlich": "Nach etwa 30 Sekunden erscheint „Zeitüberschreitung“.",
+    "logauszug": "504 Gateway Timeout nach 30000 ms bei GET /kunden/export?format=csv",
+    "reproduzierbar": "immer",
+    "datenmenge": {
+      "kunden": 48000,
+      "dateigroesse_mb": 12.5
+    }
+  },
+  {
+    "ticket_id": 11,
+    "titel": "Falsche Zeitzone bei Terminen",
+    "gemeldet_von": "Tobias Weiss",
+    "erstellt_am": {
+      "$date": "2026-11-09T10:00:00Z"
+    },
+    "umgebung": {
+      "geraet": "Smartphone",
+      "os": "iOS 17",
+      "app_version": "2.2.9",
+      "zeitzone": "Europe/Lisbon"
+    },
+    "schritte": [
+      "In Lissabon einen Termin für 10:00 Uhr anlegen",
+      "Termin am PC in Deutschland ansehen"
+    ],
+    "erwartet": "Am PC steht der Termin um 11:00 Uhr deutscher Zeit.",
+    "tatsaechlich": "Am PC steht der Termin um 10:00 Uhr.",
+    "reproduzierbar": "immer"
+  },
+  {
+    "ticket_id": 12,
+    "titel": "Button „Speichern“ reagiert nicht",
+    "gemeldet_von": "Sofia Klein",
+    "erstellt_am": {
+      "$date": "2026-11-09T16:35:00Z"
+    },
+    "umgebung": {
+      "geraet": "PC",
+      "os": "Windows 11",
+      "browser": "Firefox",
+      "browser_version": "132"
+    },
+    "schritte": [
+      "Profil öffnen",
+      "Telefonnummer ändern",
+      "Auf „Speichern“ klicken"
+    ],
+    "erwartet": "Die Meldung „Gespeichert“ erscheint.",
+    "tatsaechlich": "Es passiert nichts.",
+    "logauszug": "TypeError: speichern is not a function (profil.js:118)",
+    "reproduzierbar": "immer",
+    "anhaenge": [
+      {
+        "datei": "konsole.png",
+        "typ": "Screenshot"
+      }
+    ]
+  },
+  {
+    "ticket_id": 14,
+    "titel": "Terminliste lädt langsam",
+    "gemeldet_von": "Tobias Weiss",
+    "erstellt_am": {
+      "$date": "2026-11-10T11:10:00Z"
+    },
+    "umgebung": {
+      "geraet": "Smartphone",
+      "os": "Android 14",
+      "app_version": "2.3.0",
+      "netz": "Mobilfunk"
+    },
+    "schritte": [
+      "App öffnen",
+      "Terminliste öffnen"
+    ],
+    "erwartet": "Die Liste erscheint nach höchstens zwei Sekunden.",
+    "tatsaechlich": "Die Liste braucht etwa zwölf Sekunden.",
+    "reproduzierbar": "meistens",
+    "messwerte": [
+      11.8,
+      12.4,
+      12.1
+    ]
+  },
+  {
+    "ticket_id": 26,
+    "titel": "Offline-Modus: ist auf dem Handy kaum bedienbar",
+    "gemeldet_von": "Lena Brandt",
+    "erstellt_am": {
+      "$date": "2026-08-06T22:10:00Z"
+    },
+    "umgebung": {
+      "geraet": "Smartphone",
+      "os": "Android 14",
+      "app_version": "2.1.4",
+      "bildschirm": "5,8 Zoll"
+    },
+    "schritte": [
+      "Flugmodus einschalten",
+      "App öffnen",
+      "Einen Termin antippen"
+    ],
+    "erwartet": "Der Termin lässt sich öffnen und lesen.",
+    "tatsaechlich": "Die Schaltflächen sind so klein, dass man sie kaum trifft.",
+    "reproduzierbar": "immer",
+    "anhaenge": [
+      {
+        "datei": "offline_klein.png",
+        "typ": "Screenshot"
+      }
+    ]
+  },
+  {
+    "ticket_id": 37,
+    "titel": "Terminliste: lädt nicht",
+    "gemeldet_von": "Sofia Klein",
+    "erstellt_am": {
+      "$date": "2026-08-17T07:15:00Z"
+    },
+    "Umgebung": {
+      "geraet": "Tablet",
+      "os": "iOS 17",
+      "app_version": "2.1.5"
+    },
+    "schritte": [
+      "App öffnen",
+      "Terminliste öffnen",
+      "Fünf Minuten warten"
+    ],
+    "erwartet": "Die Terminliste erscheint.",
+    "tatsaechlich": "Es dreht sich nur der Ladekreis.",
+    "reproduzierbar": "immer"
+  },
+  {
+    "ticket_id": 48,
+    "titel": "Terminliste: verliert eingegebene Daten",
+    "gemeldet_von": "Lena Brandt",
+    "erstellt_am": {
+      "$date": "2026-08-21T09:30:00Z"
+    },
+    "umgebung": {
+      "geraet": "PC",
+      "os": "Windows 11",
+      "browser": "Chrome",
+      "browser_version": "127"
+    },
+    "schritte": [
+      "Neuen Termin anlegen",
+      "Titel und Uhrzeit eintragen",
+      "Auf „Speichern“ klicken",
+      "Terminliste neu laden"
+    ],
+    "erwartet": "Der neue Termin steht in der Liste.",
+    "tatsaechlich": "Der Termin fehlt, die Eingaben sind weg.",
+    "logauszug": "POST /termine 500 Internal Server Error",
+    "reproduzierbar": "manchmal",
+    "haeufigkeit": "etwa jedes dritte Mal"
+  }
+]

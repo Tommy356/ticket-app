@@ -10,6 +10,7 @@ Alle Daten in diesem Projekt sind erfunden.
 - Git
 - XAMPP mit PHP und MariaDB
 - einen Code-Editor, zum Beispiel Visual Studio Code
+- ab Tag 8: MongoDB (Server) und die MongoDB Shell `mongosh`
 
 ## Einrichten (einmalig)
 
@@ -64,25 +65,31 @@ SOURCE sql/rechte.sql;
 
 Danach die Seite neu laden. Funktioniert nur ein Benutzer (zum Beispiel Lena Brandt), fehlen die übrigen Konten. Mit `SOURCE sql/alles.sql;` baust du zugleich **Datenbank, Views und Konten** neu auf.
 
-## Aufgabe Tag 7
+## Aufgabe Tag 8
 
-Stand heute: Der Branch enthält die Musterlösung M6 von Tag 6 (Procedures `sp_status_wechsel` und `sp_ticket_uebernehmen`, Tabelle `status_uebergang`, Statuswechsel in `liste.php`).
-Neu sind SQL-Gerüste in `sql/reset.sql`, `sql/views.sql`, `sql/rechte.sql`, `sql/prozeduren.sql` und `sql/rechte_procedures.sql` (Stellen `AUFGABE 1a` bis `AUFGABE 3`), `sql/pruefungsstil_tag07.sql`, `demo_injection.php` und die freiwillige Übung `uebung_prepared.php`.
+Stand heute: Der Branch enthält die Musterlösung M7 von Tag 7 (Prepared Statements, `sp_ticket_anlegen`, Formular `neu.php`, JSON-API in `api/`).
+Neu sind der Ordner `mongo/` (Fehlerberichte für MongoDB), `daten/opendata/` (Antwort der GovData-API), `sql/fehlerbericht_relational.sql`, `sql/pruefungsstil_tag08.sql`, `docs/mongodb.md` und `docs/vergleich_tag08.md`. Die Stellen in `mongo/aufgaben.js` und `mongo/opendata_aufgaben.js` heißen `AUFGABE 1 (Tag 8)` bis `AUFGABE 7`.
+
+Du brauchst heute zusätzlich **MongoDB** (Server und `mongosh`). Die Anleitung steht im Dokument „MongoDB installieren“ aus dem eCampus, die Kurzfassung in `docs/mongodb.md`.
 
 1. `git switch main`, `git pull`, dann `SOURCE sql/alles.sql;` in der `mysql`-Konsole.
-2. `AUFGABE 1a` bis `1c`: der Benutzer `Testsystem` in `sql/reset.sql`, zwei Views in `sql/views.sql`, das Konto `u_api` in `sql/rechte.sql`.
-3. `AUFGABE 2` und `3`: die Procedure `sp_ticket_anlegen` (`sql/prozeduren.sql`) und ihre Rechte (`sql/rechte_procedures.sql`).
-4. `sql/pruefungsstil_tag07.sql`: drei Aufgaben im Prüfungsstil (Lösungen morgen früh).
-5. Den PHP-Teil (`aktionen.php`, `liste.php`, `neu.php`, `api/`) besprechen wir gemeinsam im Unterricht. Danach legt der Trainer ihn in den Branch `main`. Du holst ihn mit `git fetch origin` und `git merge origin/main` in deinen Branch.
-6. Eigener Branch: `git switch -c vorname-tag07`, freiwillig bis 17:00 Uhr hochladen.
+2. Ein zweites Terminal im Projektordner öffnen und `mongosh` starten. Dort `load("mongo/berichte_laden.js")`. Das legt 13 Fehlerberichte in die Datenbank `ticketsystem` von MongoDB.
+3. `AUFGABE 1` bis `5` in `mongo/aufgaben.js`: abfragen, einen eigenen Bericht zu Ticket 19 anlegen, ändern, auswerten, Index anlegen.
+4. Prüfen mit `load("mongo/pruefen.js")`.
+5. `AUFGABE 6`: `SOURCE sql/fehlerbericht_relational.sql;` in der `mysql`-Konsole ausführen und `docs/vergleich_tag08.md` ausfüllen.
+6. `AUFGABE 7` (Open Data): die Adresse aus `mongo/opendata_laden.js` im Browser öffnen, die Antwort als `daten/opendata/govdata_live.json` speichern, `load("mongo/opendata_laden.js")`, dann `mongo/opendata_aufgaben.js`.
+7. `sql/pruefungsstil_tag08.sql`: drei Aufgaben im Prüfungsstil (freiwillig, Lösungen morgen früh).
+8. Eigener Branch: `git switch -c vorname-tag08`, freiwillig bis 17:00 Uhr hochladen.
 
-**Geschafft, wenn:** `CALL sp_ticket_anlegen(...)` als `u_api` ein Ticket anlegt und zu kurze Titel ablehnt, und (nach dem PHP-Teil) das Formular `neu.php` (oder `POST /api/tickets`) ein Ticket anlegt, das in `v_kunde_ticket_detail` zu sehen ist.
+**Geschafft, wenn:** `load("mongo/pruefen.js")` überall ein Häkchen zeigt, also ein eigener Fehlerbericht zu Ticket 19 gespeichert ist und sich über die Ticketnummer abfragen lässt (Anforderung F-15).
 
-**Reihenfolge nach jedem Reset:** `SOURCE sql/alles.sql;` baut alles in einem Zug auf (nur in der `mysql`-Konsole).
+**Wichtig:** `mongosh` muss im Projektordner gestartet werden (dort, wo der Ordner `mongo` liegt). Sonst findet `load(...)` die Dateien nicht. `load("mongo/berichte_laden.js")` setzt die Fehlerberichte auf den Anfangsstand zurück und löscht dabei Deinen eigenen Bericht.
 
-Die API erreichst Du unter `http://localhost/TicketSystem/api/tickets`. Funktioniert die Adresse nicht (404), probiere `http://localhost/TicketSystem/api/index.php/tickets`. Zum Ausprobieren gibt es `api/tester.html` und `api/beispiele/`.
+MongoDB und MariaDB sind zwei getrennte Systeme. Die Verbindung ist nur die Ticketnummer: Im Fehlerbericht steht `ticket_id`, in MariaDB `ticket.id`. Niemand prüft, ob es das Ticket gibt. Die Lösungen der Prüfungsaufgaben von Tag 7 stehen in `sql/pruefungsstil_tag07_loesungen.sql`.
 
-Die Datei `docs/ticket-vorlage.csv` ist die Vorlage, in der die User-Teams ihre Tickets sammeln.
+**Reihenfolge nach jedem Reset:** `SOURCE sql/alles.sql;` baut die MariaDB-Datenbank in einem Zug auf (nur in der `mysql`-Konsole). Die API von Tag 7 erreichst Du weiter unter `http://localhost/TicketSystem/api/tickets`.
+
+Die Datei `docs/ticket-vorlage.csv` ist die Vorlage, in der die User-Teams ihre Tickets sammeln. Seit dem Stand M7 lassen sich Tickets auch direkt in der Anwendung anlegen (`neu.php`).
 
 ## So arbeiten wir mit Git
 
@@ -139,8 +146,8 @@ Einen Überblick über alle Befehle bekommst du im Git-Spickzettel des Kurses.
 | `kundenreport.php` | CSV-Export des Kundenreports (Tag 2, Musterlösung) |
 | `liste.php` | Ticketliste je Benutzer und Rolle (Tag 3, Musterlösung), ab Tag 4 mit Knopf „Übernehmen“ |
 | `aktionen.php` | Aktionen, die Daten ändern (Tag 4 bis 6), ab Tag 7 Prüfen und Anlegen eines Tickets |
-| `neu.php` | Formular „Neues Ticket“ (Tag 7, kommt im Unterricht) |
-| `api/` | JSON-API: `index.php` (Router), `hilfen.php`, `tester.html`, `beispiele/` (Tag 7, kommt im Unterricht) |
+| `neu.php` | Formular „Neues Ticket“ (Tag 7) |
+| `api/` | JSON-API: `index.php` (Router), `hilfen.php`, `tester.html`, `beispiele/` (Tag 7) |
 | `uebung_prepared.php` | freiwillige Übungen zu Prepared Statements (Tag 7) |
 | `demo_injection.php` | Vorführung SQL-Injection, nur auf localhost (Tag 7) |
 | `test_status.php` | Testseite für den Statuswechsel mit Kommentar (Tag 4, Zusatz) |
@@ -157,4 +164,15 @@ Einen Überblick über alle Befehle bekommst du im Git-Spickzettel des Kurses.
 | `sql/transaktionen.sql` | Aufgaben zu Transaktionen und Sperren (Tag 4) |
 | `sql/alles.sql` | reset, views und rechte in einem Zug |
 | `docs/ER-Modell.md` | Tabellen und Spalten |
-| `docs/api.md` | Beschreibung der JSON-API (Tag 7, kommt im Unterricht) |
+| `docs/api.md` | Beschreibung der JSON-API (Tag 7) |
+| `mongo/fehlerberichte.json` | 13 Fehlerberichte als JSON, die Ausgangsdaten für MongoDB (Tag 8) |
+| `mongo/berichte_laden.js` | baut die Sammlung `fehlerberichte` in MongoDB neu auf (Tag 8) |
+| `mongo/aufgaben.js` | Aufgaben 1 bis 5 zu MongoDB (Tag 8) |
+| `mongo/pruefen.js` | prüft die Ergebnisse von Tag 8 und zeigt Häkchen (Tag 8) |
+| `mongo/opendata_laden.js` | lädt die Antwort der GovData-API in die Sammlung `opendata` (Tag 8) |
+| `mongo/opendata_aufgaben.js` | Aufgabe 7: Open Data abfragen (Tag 8) |
+| `daten/opendata/` | gespeicherte Antwort der GovData-API mit Quellenvermerk (Tag 8) |
+| `sql/fehlerbericht_relational.sql` | derselbe Fehlerbericht in MariaDB, relational und mit JSON-Spalte (Tag 8) |
+| `sql/pruefungsstil.sql`, `sql/pruefungsstil_tag07.sql`, `sql/pruefungsstil_tag08.sql` | Aufgaben im Prüfungsstil P1 bis P9 |
+| `docs/mongodb.md` | Kurzreferenz MongoDB und Vergleich mit SQL (Tag 8) |
+| `docs/vergleich_tag08.md` | Tabelle zum Ausfüllen: relational oder Dokument (Tag 8) |

@@ -124,7 +124,8 @@ INSERT INTO benutzer (id, name, rolle, db_konto) VALUES
   (9, 'Alex Sommer', 'Admin', 'u_admin');
 
 -- AUFGABE 1a (Tag 7): Benutzer Testsystem (siehe Arbeitsauftrag)
--- (Deine Lösung: ein INSERT INTO benutzer)
+INSERT INTO benutzer (id, name, rolle, db_konto) VALUES
+  (10, 'Testsystem', 'Kunde', 'u_api');
 
 INSERT INTO projekt (id, name) VALUES
   (1, 'Kundenportal'),

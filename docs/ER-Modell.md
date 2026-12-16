@@ -5,6 +5,7 @@ An Tag 4 kam keine neue Tabelle dazu: Dort ging es um Transaktionen (die Übungs
 An Tag 5 kommen zwei Tabellen dazu: `statushistorie` und `audit_log`. Sie werden nicht von Hand befüllt, sondern von Triggern (`sql/trigger.sql`). Sie stehen in `sql/reset.sql` (`AUFGABE 1 (Tag 5)`).
 An Tag 6 kommt die Tabelle `status_uebergang` dazu: der Workflow der Tickets als Daten (`sql/reset.sql`, `AUFGABE 1 (Tag 6)`). Die Procedures `sp_status_wechsel` und `sp_ticket_uebernehmen` lesen sie (`sql/prozeduren.sql`). Sie hat keine Fremdschlüssel und steht deshalb nicht im Diagramm.
 An Tag 7 kommt keine neue Tabelle dazu. Neu sind: der Benutzer `Testsystem` (id 10, Konto `u_api`), zwei Views, die Procedure `sp_ticket_anlegen`, das Formular `neu.php` und die JSON-API im Ordner `api/`. (Die Übungstabelle `uebung_notiz` aus `uebung_prepared.php` gehört nicht zum Modell.)
+An Tag 8 kommt in MariaDB keine neue Tabelle dazu. Neu ist die Sammlung `fehlerberichte` in MongoDB (Abschnitt „Fehlerberichte in MongoDB“).
 
 ## Diagramm
 
@@ -173,6 +174,29 @@ Die Procedures stehen in `sql/prozeduren.sql`, die Rechte dazu in `sql/rechte_pr
 | `sp_ticket_uebernehmen` | ticket_id, benutzer_id | Bestätigtes, freies Ticket der Entwicklung zuordnen und auf „In Arbeit“ setzen (Logik von Tag 4) |
 
 Regelverstöße melden die Procedures mit `SIGNAL SQLSTATE '45000'` und einem Text. Die Anwendung (`aktionen.php`) zeigt den Text an. Die Procedures laufen mit den Rechten ihres Erstellers (`SQL SECURITY DEFINER`): Die Konten der Rollen dürfen nicht direkt in `ticket` schreiben, aber die Procedure ausführen.
+
+## Fehlerberichte in MongoDB (neu an Tag 8)
+
+Die Fehlerberichte (Anforderung F-15) liegen nicht in MariaDB, sondern als Dokumente in MongoDB: Datenbank `ticketsystem`, Sammlung `fehlerberichte`. Die Ausgangsdaten stehen in `mongo/fehlerberichte.json`, geladen werden sie in `mongosh` mit `load("mongo/berichte_laden.js")`.
+
+| Feld | Inhalt | In jedem Bericht? |
+|---|---|---|
+| `_id` | Primärschlüssel, von MongoDB vergeben (ObjectId) | ja |
+| `ticket_id` | Zahl: die Nummer des Tickets in MariaDB (`ticket.id`) | ja |
+| `titel`, `gemeldet_von` | Texte | ja |
+| `erstellt_am` | Datum | ja |
+| `umgebung` | Unterdokument: `geraet`, `os`, je nach Gerät `browser`, `browser_version`, `app_version` und weitere | fast immer |
+| `schritte` | Liste von Texten: die Schritte zum Nachstellen | ja |
+| `erwartet`, `tatsaechlich` | Texte | ja |
+| `reproduzierbar` | Text: immer, meistens oder manchmal | ja |
+| `logauszug` | Text | nur bei manchen |
+| `anhaenge` | Liste von Unterdokumenten mit `datei` und `typ` | nur bei manchen |
+
+Einzelne Berichte haben weitere Felder. Das ist im Dokumentenmodell erlaubt: Ein Schema gibt es nicht.
+
+**Verbindung zu MariaDB:** nur über die Ticketnummer. `fehlerberichte.ticket_id` entspricht `ticket.id`. Es gibt keinen Fremdschlüssel zwischen den beiden Systemen. Niemand prüft, ob es das Ticket gibt, und ein gelöschtes Ticket lässt seine Berichte zurück. Zu einem Ticket kann es keinen, einen oder mehrere Berichte geben.
+
+Die Sammlung `opendata` (Aufgabe 7) enthält die Beschreibungen von Datensätzen aus GovData. Sie hat keine Verbindung zu den Tickets.
 
 ## Rollen
 

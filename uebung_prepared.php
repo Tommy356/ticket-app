@@ -11,37 +11,47 @@ require __DIR__ . '/db.php';
 // ÜBUNG A: Zeile (id, titel, status) des Tickets $nr, oder null. Tipp: fetch() liefert false, wenn es nichts gibt.
 function uebung_a(PDO $pdo, int $nr): array|string|null
 {
-    // Deine Lösung hier.
-    return 'offen';
+    $st = $pdo->prepare('SELECT id, titel, status FROM ticket WHERE id = ?');
+    $st->execute([$nr]);
+    return $st->fetch() ?: null;
 }
 
 // ÜBUNG B: Anzahl der Tickets mit Status $status und Schweregrad $schweregrad (benannte Platzhalter :status, :schweregrad).
 function uebung_b(PDO $pdo, string $status, string $schweregrad): int|string
 {
-    // Deine Lösung hier.
-    return 'offen';
+    $st = $pdo->prepare('SELECT COUNT(*) FROM ticket WHERE status = :status AND schweregrad = :schweregrad');
+    $st->execute(['status' => $status, 'schweregrad' => $schweregrad]);
+    return (int) $st->fetchColumn();
 }
 
 // ÜBUNG C: Ticketnummern (Liste, aufsteigend), deren Titel $suchtext enthält. Das % gehört in den Wert: '%' . $suchtext . '%'
 function uebung_c(PDO $pdo, string $suchtext): array|string
 {
-    // Deine Lösung hier.
-    return 'offen';
+    $st = $pdo->prepare('SELECT id FROM ticket WHERE titel LIKE ? ORDER BY id');
+    $st->execute(['%' . $suchtext . '%']);
+    return array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
 }
 
 // ÜBUNG D: Die ersten 3 Ticketnummern, sortiert nach $sortierung: 'id_auf' (id ASC), 'id_ab' (id DESC), 'titel' (titel ASC, id ASC).
 // Jeder andere Wert fällt auf 'id_ab' zurück. ORDER BY ? geht nicht: Allowlist (Array Schlüssel => SQL-Text) statt Platzhalter.
 function uebung_d(PDO $pdo, string $sortierung): array|string
 {
-    // Deine Lösung hier.
-    return 'offen';
+    $erlaubt = [
+        'id_auf' => 'id ASC',
+        'id_ab'  => 'id DESC',
+        'titel'  => 'titel ASC, id ASC',
+    ];
+    $order = $erlaubt[$sortierung] ?? $erlaubt['id_ab'];    // unbekannter Schlüssel: Standard
+    $zeilen = $pdo->query('SELECT id FROM ticket ORDER BY ' . $order . ' LIMIT 3')->fetchAll(PDO::FETCH_COLUMN);
+    return array_map('intval', $zeilen);
 }
 
 // ÜBUNG E: $text in uebung_notiz (id, text) speichern (INSERT mit Platzhalter), Rückgabe ['id' => lastInsertId() als Zahl, 'html' => h($text)].
 function uebung_e(PDO $pdo, string $text): array|string
 {
-    // Deine Lösung hier.
-    return 'offen';
+    $st = $pdo->prepare('INSERT INTO uebung_notiz (text) VALUES (?)');
+    $st->execute([$text]);
+    return ['id' => (int) $pdo->lastInsertId(), 'html' => h($text)];
 }
 
 // Ab hier: die Prüfung. Nichts ändern.
