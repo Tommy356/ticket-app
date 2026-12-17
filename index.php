@@ -58,6 +58,7 @@ try {
             </tr>
         <?php endforeach; ?>
     </table>
+    <p><a href="anmelden.php">Zur Anwendung (Anmeldung)</a> – ab Tag 10, nach <code>SOURCE sql/tag10_anwendung.sql;</code></p>
     <?php if (in_array(null, $zeilen, true)): ?>
         <p class="hinweis">Mindestens eine Tabelle fehlt noch. Ergänze sie in <code>sql/reset.sql</code> und führe die Datei erneut aus.</p>
     <?php endif; ?>
