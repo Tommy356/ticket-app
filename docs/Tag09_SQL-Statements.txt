@@ -1,0 +1,123 @@
+Tag 09 - Alle Befehle aus der Präsentation (SQL, Terminal, mongosh)
+Zum Kopieren und Einfügen. Die Blöcke stehen in der Reihenfolge der Folien.
+Jeder Block trägt hinter dem Titel ein Kennzeichen, wohin er gehört:
+  [SQL]       in die mysql-Konsole (als root, im Projektordner gestartet, Datenbank ticketsystem).
+  [Terminal]  in das Terminal bzw. die Eingabeaufforderung im Projektordner, NICHT in die mysql-Konsole.
+              Ein Terminal-Befehl steht hier immer in EINER Zeile. Auf den Folien bricht er nur optisch um.
+  [mongosh]   in die MongoDB-Konsole mongosh (im Projektordner gestartet).
+In SQL sind Zeilen mit -- Kommentare, in mongosh Zeilen mit //, im Terminal Zeilen mit #.
+Nicht enthalten: der Ausschnitt aus der Sicherung (Folie 13). Er ist nur zum Lesen und nicht zum Ausführen.
+Die Aufgaben der geführten Übung stehen in sql/wiederholung_tag09.sql, die Prüfungsaufgaben P10 bis P12
+in sql/pruefungsstil_tag09.sql im Projekt. Dieselben Befehle stehen mit mehr Hinweisen auch in Tag09_Code.txt.
+Getestet: die SQL-Blöcke mit MariaDB 10.11 (Stand nach SOURCE sql/alles.sql;), mysqldump und die Wiederherstellung
+zusätzlich mit MariaDB 10.4.28 (XAMPP, macOS).
+Nicht getestet: Windows (Pfad C:\xampp\...).
+
+Folie 05 - Musterlösung M8: Fehlerbericht in MongoDB   [mongosh]
+------------------------------------------------------------
+db.fehlerberichte.insertOne({
+  ticket_id: 19,
+  titel: "Rechnungsnummer fehlt in der Übersicht",
+  umgebung: { geraet: "PC", os: "Windows 11", browser: "Firefox" },
+  schritte: [ "Im Kundenportal anmelden", "Auf „Rechnungen“ klicken" ],
+  reproduzierbar: "immer"
+})
+
+db.fehlerberichte.updateOne({ ticket_id: 19 },
+  { $set:  { geprueft_von: "Jonas Maier" } })
+db.fehlerberichte.updateOne({ ticket_id: 19 },
+  { $push: { schritte: "Seite neu laden: Die Spalte bleibt leer" } })
+
+db.fehlerberichte.createIndex({ ticket_id: 1 })
+
+Folie 06 - Prüfungsstil: Lösungen zu P7 und P8: P7: offene, schwere Tickets je Ersteller, mindestens 10   [SQL]
+------------------------------------------------------------
+SELECT b.name, COUNT(*) AS anzahl
+  FROM ticket t
+  JOIN benutzer b ON b.id = t.ersteller_id
+ WHERE t.status NOT IN ('Geschlossen', 'Abgelehnt')
+   AND t.schweregrad IN ('hoch', 'kritisch')
+ GROUP BY b.id, b.name
+HAVING COUNT(*) >= 10
+ ORDER BY anzahl DESC;
+
+Folie 06 - Prüfungsstil: Lösungen zu P7 und P8: P8: das neueste Ticket je Projekt   [SQL]
+------------------------------------------------------------
+SELECT p.name AS projekt, t.id AS ticket_nr, t.titel, t.erstellt_am
+  FROM ticket t
+  JOIN projekt p ON p.id = t.projekt_id
+ WHERE t.erstellt_am = (SELECT MAX(t2.erstellt_am) FROM ticket t2
+                         WHERE t2.projekt_id = t.projekt_id)
+ ORDER BY p.name;
+
+Folie 07 - Prüfungsstil: Lösung zu P9   [SQL]
+------------------------------------------------------------
+SELECT b.name, b.rolle, COUNT(k.id) AS anzahl
+  FROM benutzer b
+  LEFT JOIN kommentar k ON k.benutzer_id = b.id
+ GROUP BY b.id, b.name, b.rolle
+ ORDER BY anzahl DESC, b.name;
+
+Folie 12 - Sicherung erstellen: mysqldump   [Terminal]
+------------------------------------------------------------
+# Windows (Terminal im Projektordner, alles in einer Zeile)
+C:\xampp\mysql\bin\mysqldump.exe -u root --routines --result-file=backup/ticketsystem_2026-12-17.sql ticketsystem
+
+# macOS (Terminal im Projektordner, alles in einer Zeile)
+/Applications/XAMPP/xamppfiles/bin/mysqldump -u root --routines --result-file=backup/ticketsystem_2026-12-17.sql ticketsystem
+
+Folie 15 - Wiederherstellen in eine leere Datenbank   [SQL]
+------------------------------------------------------------
+-- Vorher im Terminal die Sicherung erstellen (Folie 12, siehe oben).
+CREATE DATABASE ticketsystem_restore
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+
+USE ticketsystem_restore;
+
+SOURCE backup/ticketsystem_2026-12-17.sql;
+
+SHOW TABLES;
+
+Folie 16 - Prüfen: Ist alles da?   [SQL]
+------------------------------------------------------------
+SELECT table_schema AS datenbank,
+       SUM(table_type = 'BASE TABLE') AS tabellen,
+       SUM(table_type = 'VIEW')       AS views
+  FROM information_schema.tables
+ WHERE table_schema IN ('ticketsystem', 'ticketsystem_restore')
+ GROUP BY table_schema;
+
+-- Erwartet: in beiden Datenbanken 8 Tabellen und 6 Views
+
+Folie 17 - Der Ernstfall   [SQL]
+------------------------------------------------------------
+-- Achtung: löscht die Datenbank ticketsystem. Nur ausführen, wenn die Sicherung in backup/ liegt.
+-- Notfalls baut SOURCE sql/alles.sql; die Datenbank mit den Seed-Daten neu auf.
+DROP DATABASE ticketsystem;
+
+CREATE DATABASE ticketsystem
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE ticketsystem;
+SOURCE backup/ticketsystem_2026-12-17.sql;
+
+SELECT COUNT(*) FROM ticket;     -- 240
+
+Folie 19 - Was ist ein Index?   [SQL]
+------------------------------------------------------------
+-- Die Zeilen mit -- zeigen die erwartete Ausgabe (gekürzt).
+SHOW INDEX FROM ticket;
+
+-- Key_name       Column_name
+-- PRIMARY        id
+-- projekt_id     projekt_id
+-- ersteller_id   ersteller_id
+-- bearbeiter_id  bearbeiter_id
+
+Zusatz B im Arbeitsauftrag - MongoDB sichern und zurückspielen   [Terminal]
+------------------------------------------------------------
+mongodump --db ticketsystem --out backup/mongo
+mongorestore --nsFrom "ticketsystem.*" --nsTo "ticketsystem_restore.*" backup/mongo
+
+Aufräumen nach Aufgabe 2 bis 4   [SQL]
+------------------------------------------------------------
+DROP DATABASE ticketsystem_restore;

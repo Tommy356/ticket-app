@@ -1,11 +1,11 @@
-# ER-Modell der Ticket-App (Stand Tag 8, Musterlösung M7)
+# ER-Modell der Ticket-App (Stand Tag 9, Musterlösung M8)
 
 Das Modell startet bewusst klein und wächst mit dem Kurs. Am Tag 1 legst du vier Tabellen an, an Tag 2 kommt `testfall` dazu, an Tag 3 die Spalte `benutzer.db_konto` und drei Views.
 An Tag 4 kam keine neue Tabelle dazu: Dort ging es um Transaktionen (die Übungstabelle `uebung_konto` gehört nicht zum Modell).
 An Tag 5 kommen zwei Tabellen dazu: `statushistorie` und `audit_log`. Sie werden nicht von Hand befüllt, sondern von Triggern (`sql/trigger.sql`). Sie stehen in `sql/reset.sql` (`AUFGABE 1 (Tag 5)`).
 An Tag 6 kommt die Tabelle `status_uebergang` dazu: der Workflow der Tickets als Daten (`sql/reset.sql`, `AUFGABE 1 (Tag 6)`). Die Procedures `sp_status_wechsel` und `sp_ticket_uebernehmen` lesen sie (`sql/prozeduren.sql`). Sie hat keine Fremdschlüssel und steht deshalb nicht im Diagramm.
 An Tag 7 kommt keine neue Tabelle dazu. Neu sind: der Benutzer `Testsystem` (id 10, Konto `u_api`), zwei Views, die Procedure `sp_ticket_anlegen`, das Formular `neu.php` und die JSON-API im Ordner `api/`. (Die Übungstabelle `uebung_notiz` aus `uebung_prepared.php` gehört nicht zum Modell.)
-An Tag 8 kommt in MariaDB keine neue Tabelle dazu. Neu ist die Sammlung `fehlerberichte` in MongoDB (Abschnitt „Fehlerberichte in MongoDB“).
+An Tag 8 kommt in MariaDB keine neue Tabelle dazu. Neu ist die Sammlung `fehlerberichte` in MongoDB (Abschnitt „Fehlerberichte in MongoDB“). An Tag 9 kommt nichts Neues dazu: Das Modell wird gesichert, wiederhergestellt und dokumentiert (`docs/betrieb.md`).
 
 ## Diagramm
 

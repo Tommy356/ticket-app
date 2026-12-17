@@ -29,19 +29,22 @@ function zeige(titel, ergebnis) {
 }
 
 // AUFGABE 7a: Wie viele Datensätze liegen in der Sammlung opendata? Erwartet: 7.
-// (Deine Lösung)
+zeige("7a: Anzahl Datensätze", db.opendata.countDocuments());
 
 // AUFGABE 7b: Zeige von allen Datensätzen den Titel, das Portal (organization.title) und die
 // Anzahl der Ressourcen (num_resources), ohne _id, sortiert nach dem Titel.
-// (Deine Lösung)
+zeige("7b: Titel, Portal, Anzahl Ressourcen",
+  db.opendata.find({}, { _id: 0, title: 1, "organization.title": 1, num_resources: 1 }).sort({ title: 1 }));
 
 // AUFGABE 7c: Welche Datensätze bieten mindestens eine CSV-Datei an? Zeige nur den Titel.
 // Das Format steht als Adresse im Feld format: http://publications.europa.eu/resource/authority/file-type/CSV
 // Erwartet: 3 Datensätze.
-// (Deine Lösung)
+zeige("7c: Datensätze mit CSV-Datei",
+  db.opendata.find({ "resources.format": "http://publications.europa.eu/resource/authority/file-type/CSV" },
+                   { _id: 0, title: 1 }));
 
 // AUFGABE 7d: Welche Lizenzen kommen bei den Ressourcen vor? Erwartet: 2 verschiedene.
-// (Deine Lösung. Tipp: db.opendata.distinct("feldname") liefert jeden Wert einmal)
+zeige("7d: Lizenzen der Ressourcen", db.opendata.distinct("resources.license"));
 
 // AUFGABE 7e (vorgegeben, nur ausführen und lesen): Wie viele Ressourcen gibt es je Lizenz?
 // $unwind macht aus einem Dokument mit einer Liste viele Dokumente, eines je Listeneintrag.
@@ -58,4 +61,13 @@ zeige("7e: Ressourcen je Lizenz",
 // und von den Ressourcen nur format, license und url, ohne _id.
 // Schreibe danach als Kommentar den Quellenvermerk, den die Lizenz dl-de/by-2-0 verlangt,
 // wenn Du die CSV-Datei in einem eigenen Programm verwendest (drei Angaben, siehe Arbeitsauftrag).
-// (Deine Lösung und Dein Quellenvermerk als Kommentar)
+zeige("7f: Schulferien NRW",
+  db.opendata.find({ title: "Schulferien NRW" },
+                   { _id: 0, title: 1, extras: 1, "resources.format": 1, "resources.license": 1, "resources.url": 1 }));
+// Quellenvermerk (Muster):
+//   Datenquelle: Ministerium für Schule und Bildung des Landes NRW,
+//   Datenlizenz Deutschland – Namensnennung – Version 2.0 (www.govdata.de/dl-de/by-2-0),
+//   Datensatz „Schulferien NRW“: https://ckan.open.nrw.de/dataset/fb5c4f94-cf28-4f42-be7f-ef77c376c8a7
+// Die drei Angaben: Bereitsteller (extras, key publisher_name), Vermerk zur Lizenz mit Verweis auf den
+// Lizenztext, Verweis auf den Datensatz (extras, key uri).
+// Haben wir die Daten verändert (zum Beispiel gefiltert), gehört der Hinweis „Daten wurden verändert“ dazu.

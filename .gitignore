@@ -10,3 +10,6 @@ Thumbs.db
 # Protokolle und Sicherungen
 *.log
 *.bak
+
+# Sicherungen der Datenbank (Tag 9): bleiben auf dem eigenen Rechner
+backup/*.sql

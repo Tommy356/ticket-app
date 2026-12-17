@@ -65,29 +65,26 @@ SOURCE sql/rechte.sql;
 
 Danach die Seite neu laden. Funktioniert nur ein Benutzer (zum Beispiel Lena Brandt), fehlen die übrigen Konten. Mit `SOURCE sql/alles.sql;` baust du zugleich **Datenbank, Views und Konten** neu auf.
 
-## Aufgabe Tag 8
+## Aufgabe Tag 9
 
-Stand heute: Der Branch enthält die Musterlösung M7 von Tag 7 (Prepared Statements, `sp_ticket_anlegen`, Formular `neu.php`, JSON-API in `api/`).
-Neu sind der Ordner `mongo/` (Fehlerberichte für MongoDB), `daten/opendata/` (Antwort der GovData-API), `sql/fehlerbericht_relational.sql`, `sql/pruefungsstil_tag08.sql`, `docs/mongodb.md` und `docs/vergleich_tag08.md`. Die Stellen in `mongo/aufgaben.js` und `mongo/opendata_aufgaben.js` heißen `AUFGABE 1 (Tag 8)` bis `AUFGABE 7`.
-
-Du brauchst heute zusätzlich **MongoDB** (Server und `mongosh`). Die Anleitung steht im Dokument „MongoDB installieren“ aus dem eCampus, die Kurzfassung in `docs/mongodb.md`.
+Stand heute: Der Branch enthält die Musterlösung M8 von Tag 8 (gelöste Aufgaben in `mongo/aufgaben.js` und `mongo/opendata_aufgaben.js`, ausgefüllte Tabelle in `docs/vergleich_tag08.md`).
+Neu sind der Ordner `backup/`, `docs/backup.md`, `docs/betrieb.md`, `docs/gesamttest.md`, `sql/backup_pruefen.sql`, `sql/gesamttest_pruefen.sql`, `sql/wiederholung_tag09.sql` und `sql/pruefungsstil_tag09.sql`. Die Stellen in den SQL-Dateien heißen `AUFGABE 3b (Tag 9)` bis `AUFGABE 6c (Tag 9)`. An den PHP-Dateien ändert Ihr heute nichts.
 
 1. `git switch main`, `git pull`, dann `SOURCE sql/alles.sql;` in der `mysql`-Konsole.
-2. Ein zweites Terminal im Projektordner öffnen und `mongosh` starten. Dort `load("mongo/berichte_laden.js")`. Das legt 13 Fehlerberichte in die Datenbank `ticketsystem` von MongoDB.
-3. `AUFGABE 1` bis `5` in `mongo/aufgaben.js`: abfragen, einen eigenen Bericht zu Ticket 19 anlegen, ändern, auswerten, Index anlegen.
-4. Prüfen mit `load("mongo/pruefen.js")`.
-5. `AUFGABE 6`: `SOURCE sql/fehlerbericht_relational.sql;` in der `mysql`-Konsole ausführen und `docs/vergleich_tag08.md` ausfüllen.
-6. `AUFGABE 7` (Open Data): die Adresse aus `mongo/opendata_laden.js` im Browser öffnen, die Antwort als `daten/opendata/govdata_live.json` speichern, `load("mongo/opendata_laden.js")`, dann `mongo/opendata_aufgaben.js`.
-7. `sql/pruefungsstil_tag08.sql`: drei Aufgaben im Prüfungsstil (freiwillig, Lösungen morgen früh).
-8. Eigener Branch: `git switch -c vorname-tag08`, freiwillig bis 17:00 Uhr hochladen.
+2. Aufgabe 1: Sicherung mit `mysqldump` erstellen. Der Befehl steht in `docs/backup.md` und läuft im Terminal, nicht in der `mysql`-Konsole.
+3. Aufgabe 2: die Sicherung in die leere Datenbank `ticketsystem_restore` einspielen.
+4. Aufgabe 3: `sql/backup_pruefen.sql` ergänzen (`AUFGABE 3b` bis `3d`) und ausführen.
+5. Aufgabe 4: der Ernstfall. Ein Ticket anlegen, `DROP DATABASE ticketsystem;`, wiederherstellen, prüfen.
+6. Aufgabe 5: `docs/betrieb.md` ausfüllen (Datenmodell, Rechtekonzept, Backup-Plan).
+7. Aufgabe 6 (zweite Nachmittagshälfte, alle Teams): Gesamttest im Rollenspiel nach `docs/gesamttest.md`, danach `sql/gesamttest_pruefen.sql` (`AUFGABE 6a` bis `6c`).
+8. `sql/pruefungsstil_tag09.sql`: drei Aufgaben im Prüfungsstil (freiwillig, Lösungen morgen früh).
+9. Eigener Branch: `git switch -c vorname-tag09`, freiwillig bis 17:00 Uhr hochladen.
 
-**Geschafft, wenn:** `load("mongo/pruefen.js")` überall ein Häkchen zeigt, also ein eigener Fehlerbericht zu Ticket 19 gespeichert ist und sich über die Ticketnummer abfragen lässt (Anforderung F-15).
+**Geschafft, wenn:** `SOURCE sql/backup_pruefen.sql;` in `ticketsystem` und `ticketsystem_restore` dieselben Zahlen zeigt (8 Tabellen, 6 Views, 5 Trigger, 3 Routinen, 240 Tickets). Das ist Anforderung F-16.
 
-**Wichtig:** `mongosh` muss im Projektordner gestartet werden (dort, wo der Ordner `mongo` liegt). Sonst findet `load(...)` die Dateien nicht. `load("mongo/berichte_laden.js")` setzt die Fehlerberichte auf den Anfangsstand zurück und löscht dabei Deinen eigenen Bericht.
+**Wichtig:** `mysqldump` sichert nur die MariaDB-Datenbank `ticketsystem`. Die Datenbankkonten mit ihren Rechten und die Fehlerberichte in MongoDB stehen nicht in der Sicherung. Die Lösungen der Prüfungsaufgaben von Tag 8 stehen in `sql/pruefungsstil_tag08_loesungen.sql`.
 
-MongoDB und MariaDB sind zwei getrennte Systeme. Die Verbindung ist nur die Ticketnummer: Im Fehlerbericht steht `ticket_id`, in MariaDB `ticket.id`. Niemand prüft, ob es das Ticket gibt. Die Lösungen der Prüfungsaufgaben von Tag 7 stehen in `sql/pruefungsstil_tag07_loesungen.sql`.
-
-**Reihenfolge nach jedem Reset:** `SOURCE sql/alles.sql;` baut die MariaDB-Datenbank in einem Zug auf (nur in der `mysql`-Konsole). Die API von Tag 7 erreichst Du weiter unter `http://localhost/TicketSystem/api/tickets`.
+**Reihenfolge nach jedem Reset:** `SOURCE sql/alles.sql;` baut die MariaDB-Datenbank in einem Zug auf (nur in der `mysql`-Konsole).
 
 Die Datei `docs/ticket-vorlage.csv` ist die Vorlage, in der die User-Teams ihre Tickets sammeln. Seit dem Stand M7 lassen sich Tickets auch direkt in der Anwendung anlegen (`neu.php`).
 
@@ -173,6 +170,13 @@ Einen Überblick über alle Befehle bekommst du im Git-Spickzettel des Kurses.
 | `mongo/opendata_aufgaben.js` | Aufgabe 7: Open Data abfragen (Tag 8) |
 | `daten/opendata/` | gespeicherte Antwort der GovData-API mit Quellenvermerk (Tag 8) |
 | `sql/fehlerbericht_relational.sql` | derselbe Fehlerbericht in MariaDB, relational und mit JSON-Spalte (Tag 8) |
-| `sql/pruefungsstil.sql`, `sql/pruefungsstil_tag07.sql`, `sql/pruefungsstil_tag08.sql` | Aufgaben im Prüfungsstil P1 bis P9 |
+| `sql/pruefungsstil.sql`, `sql/pruefungsstil_tag07.sql`, `sql/pruefungsstil_tag08.sql`, `sql/pruefungsstil_tag09.sql` | Aufgaben im Prüfungsstil P1 bis P12 |
 | `docs/mongodb.md` | Kurzreferenz MongoDB und Vergleich mit SQL (Tag 8) |
 | `docs/vergleich_tag08.md` | Tabelle zum Ausfüllen: relational oder Dokument (Tag 8) |
+| `backup/` | Ablage für Deine Sicherungen, wird nicht hochgeladen (Tag 9) |
+| `sql/backup_pruefen.sql` | vergleicht Original und wiederhergestellte Datenbank (Tag 9) |
+| `sql/gesamttest_pruefen.sql` | Prüfabfragen des Administrators nach dem Gesamttest (Tag 9) |
+| `sql/wiederholung_tag09.sql` | sechs kurze Aufgaben quer durch den Kurs (Tag 9, Vormittag) |
+| `docs/backup.md` | Kurzanleitung Backup und Restore (Tag 9) |
+| `docs/betrieb.md` | Betriebsdokumentation zum Ausfüllen (Tag 9) |
+| `docs/gesamttest.md` | Drehbuch und Protokoll für den Gesamttest im Rollenspiel (Tag 9) |
