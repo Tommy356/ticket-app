@@ -9,3 +9,5 @@ SOURCE sql/rechte.sql;
 SOURCE sql/trigger.sql;
 SOURCE sql/prozeduren.sql;
 SOURCE sql/rechte_procedures.sql;
+-- Tag 10: Anmeldung, Detailansichten und Kommentare für die Web-Anwendung
+SOURCE sql/tag10_anwendung.sql;
